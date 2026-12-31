@@ -148,7 +148,7 @@ export function CategoryAmbientBackground({
     return () => window.clearInterval(timer);
   }, [images.length]);
 
-  const photoOpacity = variant === 'showcase' ? 'opacity-45' : 'opacity-35';
+  const photoOpacity = variant === 'showcase' ? 'opacity-80' : 'opacity-65';
 
   return (
     <div
@@ -164,21 +164,21 @@ export function CategoryAmbientBackground({
             src={img.src}
             alt=""
             loading={idx === 0 ? 'eager' : 'lazy'}
-            className={`absolute inset-0 h-full w-full object-cover object-center transition-all duration-[1800ms] ease-in-out ${
+            className={`absolute inset-0 h-full w-full object-cover object-center transition-all duration-[1600ms] ease-in-out ${
               isCurrent ? `${photoOpacity} scale-105` : 'opacity-0 scale-100'
             }`}
           />
         );
       })}
 
-      {/* Véu escuro vitrificado para contraste impecável de textos e inputs */}
+      {/* Véu cinematográfico equilibrado: imagens bem visíveis ao fundo com leitura nítida */}
       <div
         className="absolute inset-0"
         style={{
           background:
             variant === 'showcase'
-              ? 'linear-gradient(180deg, rgba(7,6,10,0.58) 0%, rgba(7,6,10,0.72) 55%, rgba(7,6,10,0.92) 100%)'
-              : 'linear-gradient(180deg, rgba(7,6,10,0.72) 0%, rgba(7,6,10,0.78) 50%, rgba(7,6,10,0.92) 100%)',
+              ? 'linear-gradient(180deg, rgba(7,6,10,0.34) 0%, rgba(7,6,10,0.48) 55%, rgba(7,6,10,0.76) 100%)'
+              : 'linear-gradient(180deg, rgba(7,6,10,0.46) 0%, rgba(7,6,10,0.56) 50%, rgba(7,6,10,0.78) 100%)',
         }}
       />
 
@@ -186,7 +186,7 @@ export function CategoryAmbientBackground({
       <div
         className="absolute inset-0"
         style={{
-          backgroundImage: `radial-gradient(circle at 14% 12%, ${hexToRgba(primary, 0.24)}, transparent 42%), radial-gradient(circle at 86% 18%, ${hexToRgba(accent, 0.18)}, transparent 40%), radial-gradient(circle at 50% 95%, ${hexToRgba(primary, 0.14)}, transparent 46%)`,
+          backgroundImage: `radial-gradient(circle at 14% 12%, ${hexToRgba(primary, 0.2)}, transparent 44%), radial-gradient(circle at 86% 18%, ${hexToRgba(accent, 0.16)}, transparent 42%), radial-gradient(circle at 50% 95%, ${hexToRgba(primary, 0.12)}, transparent 48%)`,
         }}
       />
     </div>
