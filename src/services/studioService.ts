@@ -322,6 +322,35 @@ export async function fetchPublicShowcaseBySlug(slug: string): Promise<{
   };
 }
 
+export class SlotConflictError extends Error {
+  bookedTimes: string[];
+
+  constructor(message: string, bookedTimes: string[] = []) {
+    super(message);
+    this.name = 'SlotConflictError';
+    this.bookedTimes = bookedTimes;
+  }
+}
+
+export async function fetchBookedSlotsForDate(
+  profileId: string,
+  date: string
+): Promise<string[]> {
+  try {
+    const res = await fetch(
+      `/api/public-slots?profileId=${encodeURIComponent(profileId)}&date=${encodeURIComponent(date)}`
+    );
+    const contentType = res.headers.get('content-type') || '';
+    if (res.ok && contentType.includes('application/json')) {
+      const data = (await res.json()) as { bookedTimes?: string[] };
+      return Array.isArray(data.bookedTimes) ? data.bookedTimes : [];
+    }
+  } catch {
+    // Fallback silencioso em ambiente sem /api
+  }
+  return [];
+}
+
 export async function createPublicAppointment(input: {
   profile_id: string;
   service_id: string | null;
@@ -334,6 +363,51 @@ export async function createPublicAppointment(input: {
   appointment_time: string;
   notes?: string | null;
 }): Promise<SteticAppointment> {
+  const tzOffset = new Date().getTimezoneOffset();
+
+  // Tenta criar pela rota de servidor /api/public-slots (valida horário passado e impede duplicidade atomicamente)
+  try {
+    const res = await fetch('/api/public-slots', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...input,
+        timezoneOffsetMinutes: tzOffset,
+      }),
+    });
+
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const body = (await res.json()) as {
+        appointment?: SteticAppointment;
+        bookedTimes?: string[];
+        error?: string;
+      };
+
+      if (res.status === 409) {
+        throw new SlotConflictError(
+          body.error || 'Este horário não está mais disponível.',
+          body.bookedTimes ?? []
+        );
+      }
+
+      if (!res.ok) {
+        throw new Error(body.error || 'Não foi possível registrar seu agendamento.');
+      }
+
+      if (body.appointment) {
+        void triggerAppointmentPushNotification(body.appointment.id);
+        return body.appointment;
+      }
+    }
+  } catch (err) {
+    if (err instanceof SlotConflictError) throw err;
+    if (err instanceof Error && !err.message.includes('Failed to fetch')) {
+      throw err;
+    }
+  }
+
+  // Fallback para ambiente local Vite (sem vercel dev)
   const { data, error } = await supabase
     .from('stetic_appointments')
     .insert({
@@ -353,10 +427,15 @@ export async function createPublicAppointment(input: {
     .single();
 
   if (error) {
+    if (error.code === '23505') {
+      throw new SlotConflictError(
+        `O horário ${input.appointment_time} já está reservado. Escolha outro horário.`,
+        [input.appointment_time]
+      );
+    }
     throw new Error(`Não foi possível registrar seu agendamento: ${error.message}`);
   }
 
-  // Dispara notificação Push para a barra de notificações do celular da empreendedora
   void triggerAppointmentPushNotification(data.id);
 
   return {

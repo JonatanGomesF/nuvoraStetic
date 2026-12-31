@@ -680,15 +680,43 @@ export function DemoAdminView() {
 /**
  * Experiência interativa gratuita da Vitrine Pública fictícia (/demo/vitrine)
  */
+function getDemoLocalTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+}
+
+function isDemoSlotPast(dateIso: string, slot: string): boolean {
+  const todayIso = getDemoLocalTodayIso();
+  if (dateIso < todayIso) return true;
+  if (dateIso > todayIso) return false;
+  const now = new Date();
+  const [hStr, mStr] = slot.split(':');
+  const slotMin = Number.parseInt(hStr ?? '0', 10) * 60 + Number.parseInt(mStr ?? '0', 10);
+  return slotMin <= now.getHours() * 60 + now.getMinutes();
+}
+
 export function DemoShowcaseView() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [designStyle, setDesignStyle] = useState<DesignStyle>('sofisticado');
   const [bookingService, setBookingService] = useState<SteticService | null>(null);
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
-  const [appointmentDate, setAppointmentDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [appointmentTime, setAppointmentTime] = useState('10:00');
+  const [appointmentDate, setAppointmentDate] = useState(getDemoLocalTodayIso);
+  const [demoBookedByDate, setDemoBookedByDate] = useState<Record<string, string[]>>(() => ({
+    [getDemoLocalTodayIso()]: ['10:00', '14:30'],
+  }));
+  const [appointmentTime, setAppointmentTime] = useState(() => {
+    const today = getDemoLocalTodayIso();
+    const firstFree = DEMO_SLOTS.find(
+      (s) => !['10:00', '14:30'].includes(s) && !isDemoSlotPast(today, s)
+    );
+    return firstFree ?? '';
+  });
   const [confirmed, setConfirmed] = useState(false);
+
+  const bookedForSelectedDate = demoBookedByDate[appointmentDate] ?? [];
 
   const primary = INITIAL_DEMO_PROFILE.primary_color;
   const accent = INITIAL_DEMO_PROFILE.accent_color;
@@ -909,6 +937,13 @@ export function DemoShowcaseView() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+                  if (!appointmentTime) return;
+                  setDemoBookedByDate((prev) => ({
+                    ...prev,
+                    [appointmentDate]: Array.from(
+                      new Set([...(prev[appointmentDate] ?? []), appointmentTime])
+                    ),
+                  }));
                   setConfirmed(true);
                 }}
                 className="space-y-4"
@@ -953,8 +988,17 @@ export function DemoShowcaseView() {
                   <input
                     type="date"
                     required
+                    min={getDemoLocalTodayIso()}
                     value={appointmentDate}
-                    onChange={(e) => setAppointmentDate(e.target.value)}
+                    onChange={(e) => {
+                      const nextDate = e.target.value;
+                      setAppointmentDate(nextDate);
+                      const nextBooked = demoBookedByDate[nextDate] ?? [];
+                      const firstFree = DEMO_SLOTS.find(
+                        (s) => !nextBooked.includes(s) && !isDemoSlotPast(nextDate, s)
+                      );
+                      setAppointmentTime(firstFree ?? '');
+                    }}
                     className="input-glass w-full rounded-xl px-3.5 py-2.5 text-sm"
                   />
                 </div>
@@ -964,22 +1008,51 @@ export function DemoShowcaseView() {
                     Horário *
                   </label>
                   <div className="grid grid-cols-3 gap-2">
-                    {DEMO_SLOTS.map((slot) => (
-                      <button
-                        key={slot}
-                        type="button"
-                        onClick={() => setAppointmentTime(slot)}
-                        className={`rounded-xl py-2 text-xs font-bold transition ${
-                          appointmentTime === slot ? 'btn-neon' : 'btn-glass'
-                        }`}
-                      >
-                        {slot}
-                      </button>
-                    ))}
+                    {DEMO_SLOTS.map((slot) => {
+                      const isBooked = bookedForSelectedDate.includes(slot);
+                      const isPast = isDemoSlotPast(appointmentDate, slot);
+                      if (isBooked || isPast) {
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            disabled
+                            className={`flex cursor-not-allowed flex-col items-center justify-center rounded-xl border px-1.5 py-2 text-center ${
+                              isBooked
+                                ? 'border-red-500/60 bg-red-950/50 text-red-300'
+                                : 'border-red-500/30 bg-black/45 text-zinc-500 opacity-75'
+                            }`}
+                          >
+                            <span className="text-xs font-bold line-through decoration-red-500 decoration-2">
+                              {slot}
+                            </span>
+                            <span className="mt-0.5 text-[9px] font-bold leading-none text-red-400">
+                              Não disponível
+                            </span>
+                          </button>
+                        );
+                      }
+                      return (
+                        <button
+                          key={slot}
+                          type="button"
+                          onClick={() => setAppointmentTime(slot)}
+                          className={`rounded-xl py-2.5 text-xs font-bold transition ${
+                            appointmentTime === slot ? 'btn-neon' : 'btn-glass'
+                          }`}
+                        >
+                          {slot}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                <button type="submit" className="btn-neon w-full rounded-2xl py-3 text-sm font-bold">
+                <button
+                  type="submit"
+                  disabled={!appointmentTime}
+                  className="btn-neon w-full rounded-2xl py-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-55"
+                >
                   Finalizar Agendamento (Demo)
                 </button>
               </form>

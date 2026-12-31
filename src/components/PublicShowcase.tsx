@@ -15,7 +15,9 @@ import {
   X,
 } from 'lucide-react';
 import {
+  SlotConflictError,
   createPublicAppointment,
+  fetchBookedSlotsForDate,
   fetchPublicShowcaseBySlug,
 } from '../services/studioService';
 import type {
@@ -58,6 +60,25 @@ const TIME_SLOTS = [
   '19:30',
 ];
 
+function getLocalTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+}
+
+function isTimeSlotInPast(dateIso: string, slot: string): boolean {
+  const todayIso = getLocalTodayIso();
+  if (dateIso < todayIso) return true;
+  if (dateIso > todayIso) return false;
+
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const [hStr, mStr] = slot.split(':');
+  const slotMinutes = Number.parseInt(hStr ?? '0', 10) * 60 + Number.parseInt(mStr ?? '0', 10);
+  return slotMinutes <= currentMinutes;
+}
+
 export function PublicShowcase() {
   const { slug } = useParams<{ slug: string }>();
 
@@ -73,13 +94,10 @@ export function PublicShowcase() {
   const [bookingService, setBookingService] = useState<SteticService | null>(null);
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
-  const [appointmentDate, setAppointmentDate] = useState(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-      now.getDate()
-    ).padStart(2, '0')}`;
-  });
-  const [appointmentTime, setAppointmentTime] = useState('10:00');
+  const [appointmentDate, setAppointmentDate] = useState(getLocalTodayIso);
+  const [appointmentTime, setAppointmentTime] = useState('');
+  const [bookedSlots, setBookedSlots] = useState<string[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
@@ -159,12 +177,55 @@ export function PublicShowcase() {
     setBookingError(null);
   };
 
+  // Carrega horários já ocupados no servidor sempre que o modal abre ou a data muda
+  useEffect(() => {
+    if (!bookingService || !profile || !appointmentDate) return;
+
+    let cancelled = false;
+    setLoadingSlots(true);
+
+    void fetchBookedSlotsForDate(profile.id, appointmentDate)
+      .then((times) => {
+        if (cancelled) return;
+        setBookedSlots(times);
+        setAppointmentTime((current) => {
+          const isCurrentValid =
+            Boolean(current) &&
+            !times.includes(current) &&
+            !isTimeSlotInPast(appointmentDate, current);
+          if (isCurrentValid) return current;
+
+          const firstAvailable = TIME_SLOTS.find(
+            (slot) => !times.includes(slot) && !isTimeSlotInPast(appointmentDate, slot)
+          );
+          return firstAvailable ?? '';
+        });
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSlots(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [appointmentDate, bookingService, profile]);
+
   const handleSubmitBooking = async (e: FormEvent) => {
     e.preventDefault();
     if (!profile || !bookingService) return;
 
     if (!clientName.trim() || !clientPhone.trim() || !appointmentDate || !appointmentTime) {
-      setBookingError('Preencha seu nome, WhatsApp, data e horário desejados.');
+      setBookingError('Preencha seu nome, WhatsApp e escolha uma data e horário disponível.');
+      return;
+    }
+
+    if (isTimeSlotInPast(appointmentDate, appointmentTime)) {
+      setBookingError('Este horário já passou. Escolha um horário futuro.');
+      return;
+    }
+
+    if (bookedSlots.includes(appointmentTime)) {
+      setBookingError('Este horário não está disponível. Escolha outro horário.');
       return;
     }
 
@@ -184,9 +245,20 @@ export function PublicShowcase() {
         appointment_time: appointmentTime,
         notes,
       });
+      setBookedSlots((prev) => Array.from(new Set([...prev, appointmentTime])));
       setConfirmedAppointment(created);
     } catch (err) {
-      setBookingError(err instanceof Error ? err.message : 'Erro ao enviar agendamento.');
+      if (err instanceof SlotConflictError) {
+        if (err.bookedTimes.length > 0) {
+          setBookedSlots(err.bookedTimes);
+        } else {
+          setBookedSlots((prev) => Array.from(new Set([...prev, appointmentTime])));
+        }
+        setAppointmentTime('');
+        setBookingError(err.message);
+      } else {
+        setBookingError(err instanceof Error ? err.message : 'Erro ao enviar agendamento.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -603,27 +675,73 @@ export function PublicShowcase() {
                     <input
                       type="date"
                       required
-                      min={new Date().toISOString().split('T')[0]}
+                      min={getLocalTodayIso()}
                       value={appointmentDate}
-                      onChange={(e) => setAppointmentDate(e.target.value)}
+                      onChange={(e) => {
+                        setAppointmentDate(e.target.value);
+                        setBookingError(null);
+                      }}
                       className="input-glass w-full rounded-xl py-2.5 pl-9 pr-3 text-sm"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-zinc-300">
-                    Escolha o Horário *
-                  </label>
-                  <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-zinc-300">
+                      Escolha o Horário *
+                    </label>
+                    {loadingSlots && (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400">
+                        <Loader2 className="h-3 w-3 animate-spin text-rose-400" />
+                        Verificando disponibilidade...
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                     {TIME_SLOTS.map((slot) => {
-                      const active = appointmentTime === slot;
+                      const isBooked = bookedSlots.includes(slot);
+                      const isPast = isTimeSlotInPast(appointmentDate, slot);
+                      const unavailable = isBooked || isPast;
+                      const active = !unavailable && appointmentTime === slot;
+
+                      if (unavailable) {
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            disabled
+                            title={
+                              isBooked
+                                ? 'Horário já reservado por outra cliente'
+                                : 'Horário já encerrado hoje'
+                            }
+                            className={`flex cursor-not-allowed flex-col items-center justify-center rounded-xl border px-1.5 py-2 text-center ${
+                              isBooked
+                                ? 'border-red-500/60 bg-red-950/50 text-red-300'
+                                : 'border-red-500/30 bg-black/45 text-zinc-500 opacity-75'
+                            }`}
+                          >
+                            <span className="text-xs font-bold line-through decoration-red-500 decoration-2">
+                              {slot}
+                            </span>
+                            <span className="mt-0.5 text-[9px] font-bold leading-none text-red-400">
+                              Não disponível
+                            </span>
+                          </button>
+                        );
+                      }
+
                       return (
                         <button
                           key={slot}
                           type="button"
-                          onClick={() => setAppointmentTime(slot)}
-                          className={`rounded-lg py-1.5 text-xs font-bold transition ${
+                          onClick={() => {
+                            setAppointmentTime(slot);
+                            setBookingError(null);
+                          }}
+                          className={`rounded-xl py-2.5 text-xs font-bold transition ${
                             active ? 'btn-neon' : 'btn-glass'
                           }`}
                         >
@@ -632,6 +750,16 @@ export function PublicShowcase() {
                       );
                     })}
                   </div>
+
+                  {!loadingSlots &&
+                    TIME_SLOTS.every(
+                      (slot) => bookedSlots.includes(slot) || isTimeSlotInPast(appointmentDate, slot)
+                    ) && (
+                      <p className="mt-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs text-amber-200">
+                        Não há mais horários disponíveis para esta data. Por favor, selecione o
+                        próximo dia acima.
+                      </p>
+                    )}
                 </div>
 
                 <div>
@@ -649,8 +777,8 @@ export function PublicShowcase() {
 
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="btn-neon flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold disabled:opacity-60"
+                  disabled={submitting || !appointmentTime}
+                  className="btn-neon flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-55"
                 >
                   {submitting ? (
                     <>

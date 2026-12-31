@@ -212,6 +212,11 @@ create table if not exists public.stetic_appointments (
 create index if not exists idx_stetic_appointments_profile_date
   on public.stetic_appointments (profile_id, appointment_date desc, appointment_time asc);
 
+-- Impede dois agendamentos ativos no mesmo horário para o mesmo estúdio
+create unique index if not exists idx_unique_active_appointment_slot
+  on public.stetic_appointments (profile_id, appointment_date, appointment_time)
+  where status <> 'cancelled';
+
 alter table public.stetic_appointments enable row level security;
 
 drop policy if exists "Public can create appointments via showcase" on public.stetic_appointments;
