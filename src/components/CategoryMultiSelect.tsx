@@ -6,6 +6,7 @@ interface CategoryMultiSelectProps {
   categories: ServiceCategory[];
   selectedSlugs: string[];
   onChange: (slugs: string[]) => void;
+  onOpen?: () => void;
   loading?: boolean;
   label?: string;
   placeholder?: string;
@@ -17,6 +18,7 @@ export function CategoryMultiSelect({
   categories,
   selectedSlugs,
   onChange,
+  onOpen,
   loading = false,
   label = 'Tipos de Serviço que você presta',
   placeholder = 'Selecione um ou mais tipos de serviço...',
@@ -68,7 +70,13 @@ export function CategoryMultiSelect({
 
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          setOpen((prev) => {
+            const next = !prev;
+            if (next && onOpen) onOpen();
+            return next;
+          });
+        }}
         className={`input-glass flex min-h-[46px] w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-left text-sm ${
           error ? 'border-red-400/70' : open ? 'border-rose-400/75 ring-2 ring-rose-500/20' : ''
         }`}

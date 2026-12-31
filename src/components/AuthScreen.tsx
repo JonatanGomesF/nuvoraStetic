@@ -101,8 +101,12 @@ export function AuthScreen({ onAuthComplete }: AuthScreenProps) {
       const data = await fetchActiveServiceCategories();
       setCategories(data);
       setSelectedCategories((prev) => prev.filter((slug) => data.some((c) => c.slug === slug)));
+      setCategoryError(null);
     } catch (err) {
       console.error(err);
+      setCategoryError(
+        err instanceof Error ? err.message : 'Erro ao carregar tipos de serviço do Supabase.'
+      );
     } finally {
       setLoadingCategories(false);
     }
@@ -482,6 +486,12 @@ export function AuthScreen({ onAuthComplete }: AuthScreenProps) {
                     onChange={(slugs) => {
                       setSelectedCategories(slugs);
                       if (slugs.length > 0) setCategoryError(null);
+                    }}
+                    onOpen={() => {
+                      if (categories.length === 0) {
+                        setLoadingCategories(true);
+                        void loadCategories();
+                      }
                     }}
                     loading={loadingCategories}
                     required
