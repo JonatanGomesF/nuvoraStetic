@@ -200,8 +200,12 @@ export async function createMercadoPagoPix(accessToken: string): Promise<PixPaym
 
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
+    const rawText = await response.text().catch(() => '');
+    const snippet = rawText.trim().slice(0, 140);
     throw new Error(
-      'A rota /api/create-pix não respondeu em JSON. Em desenvolvimento local, rode com `vercel dev` ou faça deploy na Vercel.'
+      `Erro HTTP ${response.status} em /api/create-pix (resposta não-JSON).${
+        snippet ? ` Detalhe: ${snippet}` : ''
+      }`
     );
   }
 

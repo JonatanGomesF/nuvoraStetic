@@ -5,7 +5,7 @@ import {
   isMasterEmail,
   setCorsHeaders,
   slugifyText,
-} from './_lib/supabaseAdmin';
+} from './_lib/supabaseAdmin.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   setCorsHeaders(res);

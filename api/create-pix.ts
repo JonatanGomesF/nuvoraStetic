@@ -6,7 +6,7 @@ import {
   getSupabaseAdmin,
   parseValidPriceBrl,
   setCorsHeaders,
-} from './_lib/supabaseAdmin';
+} from './_lib/supabaseAdmin.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   setCorsHeaders(res);
@@ -61,14 +61,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .trim()
         .split(/\s+/)[0] || 'Cliente';
 
-    const expirationDate = new Date(Date.now() + 30 * 60 * 1000).toISOString();
-
     const payload: Record<string, unknown> = {
       transaction_amount: effectiveAmount,
       description: `NUVORA Stetic — Assinatura Mensal (${profile?.studio_name || userEmail})`,
       payment_method_id: 'pix',
       external_reference: user.id,
-      date_of_expiration: expirationDate,
       payer: {
         email: userEmail || `user-${user.id.slice(0, 8)}@nuvorastetic.com`,
         first_name: firstName,
@@ -153,7 +150,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       qrCode: txData.qr_code,
       qrCodeBase64: txData.qr_code_base64 ?? null,
       ticketUrl: txData.ticket_url ?? null,
-      expiresAt: (mpData.date_of_expiration as string) ?? expirationDate,
+      expiresAt: (mpData.date_of_expiration as string) ?? null,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erro interno ao criar Pix.';

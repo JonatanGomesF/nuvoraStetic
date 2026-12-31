@@ -7,7 +7,7 @@ import {
   isMasterEmail,
   parseValidPriceBrl,
   setCorsHeaders,
-} from './_lib/supabaseAdmin';
+} from './_lib/supabaseAdmin.js';
 
 type AdminAction = 'grant_trial' | 'activate' | 'revoke' | 'update_price' | 'delete';
 
