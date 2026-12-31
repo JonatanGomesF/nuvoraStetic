@@ -97,7 +97,6 @@ export function PaywallPixScreen({
     [accessToken, approved, onPaymentApproved, pixData?.paymentId, stopPolling]
   );
 
-  // Polling automático a cada 5 segundos enquanto houver um Pix gerado aguardando aprovação
   useEffect(() => {
     if (!pixData?.paymentId || approved) {
       stopPolling();
@@ -144,19 +143,19 @@ export function PaywallPixScreen({
   const displayedAmount = pixData?.amount ?? effectivePrice ?? ACCESS_PRICE_BRL;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50/70 via-white to-amber-50/60 px-4 py-8 text-slate-900">
+    <div className="min-h-screen px-4 py-8 text-zinc-100">
       <div className="mx-auto max-w-2xl">
         {/* Topo */}
         <div className="mb-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-700 text-white shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="btn-neon flex h-10 w-10 items-center justify-center rounded-2xl">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <p className="font-serif-display text-2xl font-bold leading-none text-slate-900">
-                NUVORA <span className="text-rose-700">Stetic</span>
+              <p className="font-serif-display text-2xl font-bold leading-none text-white">
+                NUVORA <span className="neon-text">Stetic</span>
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-zinc-400">
                 {studioName ? `${studioName} • ` : ''}
                 {userEmail}
               </p>
@@ -168,7 +167,7 @@ export function PaywallPixScreen({
               <button
                 type="button"
                 onClick={onReturnToPanel}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Voltar ao painel
@@ -177,7 +176,7 @@ export function PaywallPixScreen({
             <button
               type="button"
               onClick={() => void onSignOut()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sair
@@ -185,19 +184,19 @@ export function PaywallPixScreen({
           </div>
         </div>
 
-        {/* Card Principal */}
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60">
-          <div className="border-b border-slate-100 bg-gradient-to-r from-rose-50 via-white to-amber-50/70 px-6 py-6 sm:px-8">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-800">
-              <ShieldCheck className="h-3.5 w-3.5" />
+        {/* Card Principal Vitrificado */}
+        <div className="glass-panel overflow-hidden rounded-3xl">
+          <div className="border-b border-white/10 bg-gradient-to-r from-rose-500/15 via-transparent to-pink-500/10 px-6 py-6 sm:px-8">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/20 px-3 py-1 text-xs font-semibold text-rose-200">
+              <ShieldCheck className="h-3.5 w-3.5 text-rose-400" />
               Assinatura Mensal • Liberação Imediata via Pix
             </span>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-white">
               {canReturnToPanel
                 ? 'Ative sua assinatura NUVORA Stetic'
                 : 'Seu período de acesso expirou'}
             </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+            <p className="mt-1.5 text-sm leading-relaxed text-zinc-300">
               Mantenha sua vitrine pública ativa, gerencie serviços ilimitados e receba agendamentos
               com confirmação direta no WhatsApp.
             </p>
@@ -205,54 +204,54 @@ export function PaywallPixScreen({
 
           <div className="space-y-6 p-6 sm:p-8">
             {/* Card de Preço Dinâmico */}
-            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-rose-200/80 bg-rose-50/40 p-5 sm:flex-row sm:items-center">
+            <div className="glass-card glass-card-hover flex flex-col justify-between gap-4 rounded-2xl border-rose-500/35 p-5 sm:flex-row sm:items-center">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-rose-700">
+                <p className="text-xs font-bold uppercase tracking-wider neon-text">
                   Plano Profissional NUVORA Stetic
                 </p>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-zinc-300">
                   30 dias de acesso completo ao Painel Admin e Vitrine Pública
                 </p>
               </div>
               <div className="sm:text-right">
-                <p className="text-3xl font-extrabold tracking-tight text-slate-900">
+                <p className="text-3xl font-extrabold tracking-tight text-white">
                   {formatCurrencyBrl(displayedAmount)}
                 </p>
-                <p className="text-xs font-medium text-slate-500">por 30 dias • pagamento único Pix</p>
+                <p className="text-xs font-medium text-zinc-400">por 30 dias • pagamento único Pix</p>
               </div>
             </div>
 
             {error && (
-              <div className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="flex items-start gap-2.5 rounded-2xl border border-red-500/40 bg-red-500/15 px-4 py-3 text-sm text-red-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
                 <span>{error}</span>
               </div>
             )}
 
             {approved && (
-              <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm font-semibold text-emerald-800">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+              <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-4 text-sm font-semibold text-emerald-200">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
                 <span>Pagamento confirmado! Seu acesso ao NUVORA Stetic foi liberado.</span>
               </div>
             )}
 
             {!pixData ? (
               <div className="space-y-4">
-                <ul className="grid gap-2.5 text-sm text-slate-700 sm:grid-cols-2">
-                  <li className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5">
-                    <Check className="h-4 w-4 shrink-0 text-rose-600" />
+                <ul className="grid gap-2.5 text-sm text-zinc-200 sm:grid-cols-2">
+                  <li className="glass-card flex items-center gap-2 rounded-xl px-3.5 py-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-rose-400" />
                     Vitrine pública exclusiva (/v/seu-estudio)
                   </li>
-                  <li className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5">
-                    <Check className="h-4 w-4 shrink-0 text-rose-600" />
-                    Logo, paleta de cores e 3 designs
+                  <li className="glass-card flex items-center gap-2 rounded-xl px-3.5 py-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-rose-400" />
+                    Logo, paleta própria e 3 designs
                   </li>
-                  <li className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5">
-                    <Check className="h-4 w-4 shrink-0 text-rose-600" />
+                  <li className="glass-card flex items-center gap-2 rounded-xl px-3.5 py-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-rose-400" />
                     Gestão completa de serviços e agenda
                   </li>
-                  <li className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5">
-                    <Check className="h-4 w-4 shrink-0 text-rose-600" />
+                  <li className="glass-card flex items-center gap-2 rounded-xl px-3.5 py-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-rose-400" />
                     Confirmação de horários via WhatsApp
                   </li>
                 </ul>
@@ -261,7 +260,7 @@ export function PaywallPixScreen({
                   type="button"
                   disabled={generating}
                   onClick={() => void handleGeneratePix()}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-700 px-6 py-4 text-base font-bold text-white shadow-md shadow-rose-200 transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn-neon flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-bold disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {generating ? (
                     <>
@@ -278,10 +277,9 @@ export function PaywallPixScreen({
               </div>
             ) : (
               <div className="space-y-5">
-                {/* Área do QR Code */}
-                <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50/70 p-6 text-center">
+                <div className="glass-card flex flex-col items-center rounded-2xl p-6 text-center">
                   {pixData.qrCodeBase64 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+                    <div className="rounded-2xl border border-rose-400/40 bg-white p-3 shadow-[0_0_24px_rgba(255,46,136,0.25)]">
                       <img
                         src={`data:image/png;base64,${pixData.qrCodeBase64}`}
                         alt="QR Code Pix NUVORA Stetic"
@@ -289,26 +287,25 @@ export function PaywallPixScreen({
                       />
                     </div>
                   ) : (
-                    <div className="flex h-44 w-44 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white text-slate-400">
+                    <div className="flex h-44 w-44 items-center justify-center rounded-2xl border border-dashed border-white/20 bg-black/40 text-zinc-400">
                       <QrCode className="h-14 w-14" />
                     </div>
                   )}
 
-                  <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-700">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                  <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-1 text-xs font-semibold text-emerald-200">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
                     Verificação automática ativa a cada 5s
                   </div>
 
                   {statusMessage && (
-                    <p className="mt-2.5 max-w-md text-xs leading-relaxed text-slate-600">
+                    <p className="mt-2.5 max-w-md text-xs leading-relaxed text-zinc-300">
                       {statusMessage}
                     </p>
                   )}
                 </div>
 
-                {/* Pix Copia e Cola */}
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-400">
                     Pix Copia e Cola
                   </label>
                   <div className="flex flex-col gap-2 sm:flex-row">
@@ -316,15 +313,13 @@ export function PaywallPixScreen({
                       type="text"
                       readOnly
                       value={pixData.qrCode}
-                      className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-800 focus:outline-none"
+                      className="input-glass flex-1 rounded-xl px-3.5 py-2.5 font-mono text-xs"
                     />
                     <button
                       type="button"
                       onClick={() => void handleCopyCode()}
                       className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                        copied
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-slate-900 text-white hover:bg-slate-800'
+                        copied ? 'bg-emerald-600 text-white' : 'btn-neon'
                       }`}
                     >
                       {copied ? (
@@ -342,13 +337,12 @@ export function PaywallPixScreen({
                   </div>
                 </div>
 
-                {/* Botões Verificar e Gerar Novo */}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     disabled={checking || approved}
                     onClick={() => void handleCheckPayment(false)}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-[0_0_20px_rgba(16,185,129,0.3)] transition hover:-translate-y-0.5 hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {checking ? (
                       <>
@@ -367,7 +361,7 @@ export function PaywallPixScreen({
                     type="button"
                     disabled={generating}
                     onClick={() => void handleGeneratePix()}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+                    className="btn-glass flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold disabled:opacity-60"
                   >
                     <RefreshCw className={`h-4 w-4 ${generating ? 'animate-spin' : ''}`} />
                     Gerar novo Pix ({formattedPrice})

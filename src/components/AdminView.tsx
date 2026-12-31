@@ -54,37 +54,30 @@ interface AdminViewProps {
 type StatusFilter = 'all' | 'active' | 'trial' | 'blocked';
 
 export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps) {
-  // Lista de empreendedoras (Admins)
   const [admins, setAdmins] = useState<MasterAdminRow[]>([]);
   const [loadingAdmins, setLoadingAdmins] = useState(true);
 
-  // Tipos de serviço dinâmicos (service_categories)
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [savingCategory, setSavingCategory] = useState(false);
   const [categoryBusyId, setCategoryBusyId] = useState<string | null>(null);
 
-  // Formulário rápido de Teste Gratuito por e-mail
   const [trialEmail, setTrialEmail] = useState('');
   const [trialDays, setTrialDays] = useState<number>(3);
   const [customTrialDays, setCustomTrialDays] = useState('');
   const [grantingTrial, setGrantingTrial] = useState(false);
 
-  // Busca & filtros
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
-  // Preços editáveis por card (userId -> string formatada "51,00")
   const [priceInputs, setPriceInputs] = useState<Record<string, string>>({});
   const [busyCardId, setBusyCardId] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
-  // Confirmação de exclusão
   const [deleteTarget, setDeleteTarget] = useState<MasterAdminRow | null>(null);
   const [deletingUser, setDeletingUser] = useState(false);
 
-  // Feedbacks
   const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const showToast = useCallback((type: 'success' | 'error', text: string) => {
@@ -131,7 +124,6 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
     void loadCategories();
   }, [loadAdmins, loadCategories]);
 
-  // Mapa slug -> nome legível da categoria
   const categoryNameMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const c of categories) {
@@ -140,7 +132,6 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
     return map;
   }, [categories]);
 
-  // Estatísticas do topo
   const stats = useMemo(() => {
     let active = 0;
     let trial = 0;
@@ -153,15 +144,9 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
       else blocked += 1;
     }
 
-    return {
-      total: admins.length,
-      active,
-      trial,
-      blocked,
-    };
+    return { total: admins.length, active, trial, blocked };
   }, [admins]);
 
-  // Lista filtrada
   const filteredAdmins = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return admins.filter((row) => {
@@ -185,7 +170,6 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
     return trialDays;
   }, [customTrialDays, trialDays]);
 
-  // Handlers de Categorias Dinâmicas
   const handleAddCategory = async (e: FormEvent) => {
     e.preventDefault();
     if (!newCategoryName.trim()) return;
@@ -236,7 +220,6 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
     }
   };
 
-  // Formulário rápido de Teste Gratuito por e-mail
   const handleQuickGrantTrial = async (e: FormEvent) => {
     e.preventDefault();
     if (!trialEmail.trim()) return;
@@ -261,7 +244,6 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
     }
   };
 
-  // Ações nos cards dos Admins
   const handleSaveCustomPrice = async (row: MasterAdminRow) => {
     const rawValue = priceInputs[row.userId] ?? formatPriceInput(ACCESS_PRICE_BRL);
     const parsed = parsePriceInput(rawValue);
@@ -301,10 +283,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
           userId: row.userId,
           days: effectiveTrialDays,
         });
-        showToast(
-          'success',
-          `Teste de ${effectiveTrialDays}d aplicado para ${row.studioName}.`
-        );
+        showToast('success', `Teste de ${effectiveTrialDays}d aplicado para ${row.studioName}.`);
       } else if (action === 'activate') {
         await executeMasterSubscriptionAction(accessToken, {
           action: 'activate',
@@ -361,24 +340,24 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
   const generatedSlugPreview = slugify(newCategoryName);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Header Light-Mode */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div className="min-h-screen text-zinc-100">
+      {/* Header Vitrificado */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#09070f]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-700 text-white shadow-xs">
+            <div className="btn-neon flex h-10 w-10 items-center justify-center rounded-2xl">
               <Crown className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-serif-display text-2xl font-bold leading-none text-slate-900">
-                  NUVORA <span className="text-rose-700">Stetic</span>
+                <h1 className="font-serif-display text-2xl font-bold leading-none text-white">
+                  NUVORA <span className="neon-text">Stetic</span>
                 </h1>
-                <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-rose-800">
+                <span className="rounded-full border border-rose-400/40 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-rose-200">
                   Painel Master
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-zinc-400">
                 Controle global de assinaturas, preços Pix e tipos de serviço • {userEmail}
               </p>
             </div>
@@ -391,10 +370,10 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                 void loadAdmins();
                 void loadCategories();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${loadingAdmins || loadingCategories ? 'animate-spin' : ''}`}
+                className={`h-3.5 w-3.5 text-rose-400 ${loadingAdmins || loadingCategories ? 'animate-spin' : ''}`}
               />
               Atualizar
             </button>
@@ -402,7 +381,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
             <button
               type="button"
               onClick={() => void onSignOut()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sair
@@ -412,104 +391,98 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
       </header>
 
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-7 sm:px-6">
-        {/* Toast de Notificação */}
         {toast && (
           <div
-            className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-sm ${
+            className={`glass-card flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium ${
               toast.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-red-200 bg-red-50 text-red-800'
+                ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-100'
+                : 'border-red-400/40 bg-red-500/15 text-red-100'
             }`}
           >
             <span className="flex items-center gap-2">
               {toast.type === 'success' ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
               ) : (
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+                <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
               )}
               {toast.text}
             </span>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              className="rounded-lg p-1 hover:bg-black/5"
-            >
-              <X className="h-4 w-4" />
+            <button type="button" onClick={() => setToast(null)}>
+              <X className="h-4 w-4 text-zinc-400 hover:text-white" />
             </button>
           </div>
         )}
 
-        {/* 1. Cards de Resumo no Topo */}
+        {/* 1. Cards de Resumo */}
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="glass-card glass-card-hover rounded-2xl p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
                 Total de Admins
               </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-zinc-200">
                 <Users className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-extrabold text-slate-900">{stats.total}</p>
-            <p className="mt-1 text-xs text-slate-500">Estúdios cadastrados na plataforma</p>
+            <p className="mt-3 text-3xl font-extrabold text-white">{stats.total}</p>
+            <p className="mt-1 text-xs text-zinc-400">Estúdios cadastrados na plataforma</p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-xs">
+          <div className="glass-card glass-card-hover rounded-2xl border-emerald-500/25 p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
                 Pagos / Ativos
               </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-300">
                 <CheckCircle2 className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-extrabold text-emerald-700">{stats.active}</p>
-            <p className="mt-1 text-xs text-slate-500">Assinaturas liberadas e ativas</p>
+            <p className="mt-3 text-3xl font-extrabold text-emerald-300">{stats.active}</p>
+            <p className="mt-1 text-xs text-zinc-400">Assinaturas liberadas e ativas</p>
           </div>
 
-          <div className="rounded-2xl border border-amber-200 bg-white p-5 shadow-xs">
+          <div className="glass-card glass-card-hover rounded-2xl border-amber-500/25 p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-700">
+              <span className="text-xs font-semibold uppercase tracking-wider text-amber-300">
                 Em Teste
               </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15 text-amber-300">
                 <Clock className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-extrabold text-amber-700">{stats.trial}</p>
-            <p className="mt-1 text-xs text-slate-500">Período gratuito em andamento</p>
+            <p className="mt-3 text-3xl font-extrabold text-amber-300">{stats.trial}</p>
+            <p className="mt-1 text-xs text-zinc-400">Período gratuito em andamento</p>
           </div>
 
-          <div className="rounded-2xl border border-rose-200 bg-white p-5 shadow-xs">
+          <div className="glass-card glass-card-hover rounded-2xl border-rose-500/30 p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-rose-700">
+              <span className="text-xs font-semibold uppercase tracking-wider neon-text">
                 Bloqueados
               </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-700">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/15 text-rose-300">
                 <Ban className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-extrabold text-rose-700">{stats.blocked}</p>
-            <p className="mt-1 text-xs text-slate-500">Expirados ou revogados (no Paywall)</p>
+            <p className="mt-3 text-3xl font-extrabold neon-text">{stats.blocked}</p>
+            <p className="mt-1 text-xs text-zinc-400">Expirados ou revogados (no Paywall)</p>
           </div>
         </section>
 
-        {/* 2. Grade: Gerenciar Tipos de Serviço + Conceder Teste Gratuito */}
+        {/* 2. Tipos de Serviço + Conceder Teste Gratuito */}
         <section className="grid gap-6 lg:grid-cols-12">
-          {/* Gerenciar Tipos de Serviço (Dinâmicos no Supabase) */}
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-7">
+          <div className="glass-panel rounded-3xl p-6 lg:col-span-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-                  <Layers className="h-5 w-5 text-rose-700" />
+                <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+                  <Layers className="h-5 w-5 text-rose-400" />
                   Gerenciar Tipos de Serviço
                 </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  Tudo que você adicionar, ativar/desativar ou excluir aqui reflete imediatamente no
-                  cadastro de novas empreendedoras e filtros.
+                <p className="mt-1 text-xs text-zinc-400">
+                  Qualquer categoria criada, ativada/desativada ou excluída reflete imediatamente no
+                  cadastro e filtros.
                 </p>
               </div>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+              <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-200">
                 {categories.filter((c) => c.is_active).length} ativos / {categories.length} total
               </span>
             </div>
@@ -521,12 +494,12 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   placeholder="Novo tipo de serviço (ex.: Depilação, Estética Facial, Massagem)"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
+                  className="input-glass w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
                 {generatedSlugPreview && (
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    Slug gerado automaticamente:{' '}
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">
+                  <p className="mt-1 text-[11px] text-zinc-400">
+                    Slug gerado:{' '}
+                    <code className="rounded bg-white/10 px-1.5 py-0.5 font-semibold text-rose-300">
                       {generatedSlugPreview}
                     </code>
                   </p>
@@ -536,7 +509,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
               <button
                 type="submit"
                 disabled={savingCategory || !newCategoryName.trim()}
-                className="inline-flex h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn-neon inline-flex h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold disabled:opacity-60"
               >
                 {savingCategory ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -549,13 +522,13 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
 
             <div className="mt-5 space-y-2">
               {loadingCategories ? (
-                <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                <div className="flex items-center justify-center gap-2 py-8 text-sm text-zinc-400">
+                  <Loader2 className="h-4 w-4 animate-spin text-rose-400" />
                   Carregando categorias do Supabase...
                 </div>
               ) : categories.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
-                  Nenhum tipo de serviço cadastrado ainda. Adicione o primeiro acima!
+                <div className="rounded-2xl border border-dashed border-white/15 bg-black/30 p-6 text-center text-sm text-zinc-400">
+                  Nenhum tipo de serviço cadastrado ainda.
                 </div>
               ) : (
                 categories.map((cat) => {
@@ -563,27 +536,25 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                   return (
                     <div
                       key={cat.id}
-                      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition ${
-                        cat.is_active
-                          ? 'border-slate-200 bg-white'
-                          : 'border-slate-200/80 bg-slate-50 opacity-75'
+                      className={`glass-card glass-card-hover flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 ${
+                        cat.is_active ? '' : 'opacity-60'
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <Tag className="h-3.5 w-3.5 shrink-0 text-rose-600" />
-                          <span className="font-semibold text-slate-900">{cat.name}</span>
+                          <Tag className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                          <span className="font-semibold text-white">{cat.name}</span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                               cat.is_active
-                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
-                                : 'bg-slate-200 text-slate-600'
+                                ? 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
+                                : 'border border-white/15 bg-white/5 text-zinc-400'
                             }`}
                           >
                             {cat.is_active ? 'Ativa' : 'Inativa'}
                           </span>
                         </div>
-                        <p className="mt-0.5 text-xs text-slate-500">slug: /{cat.slug}</p>
+                        <p className="mt-0.5 text-xs text-zinc-400">slug: /{cat.slug}</p>
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -591,11 +562,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleToggleCategory(cat)}
-                          className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
-                            cat.is_active
-                              ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                              : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                          }`}
+                          className="btn-glass rounded-xl px-3 py-1.5 text-xs font-semibold"
                         >
                           {cat.is_active ? 'Desativar' : 'Ativar'}
                         </button>
@@ -604,8 +571,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleDeleteCategory(cat)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
-                          title="Excluir tipo de serviço"
+                          className="inline-flex items-center gap-1 rounded-xl border border-red-500/35 bg-red-500/15 px-2.5 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-red-500/25 disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Excluir
@@ -618,20 +584,20 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
             </div>
           </div>
 
-          {/* Formulário rápido: Conceder Teste Gratuito por E-mail */}
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <Gift className="h-5 w-5 text-amber-600" />
+          {/* Conceder Teste Gratuito */}
+          <div className="glass-panel rounded-3xl p-6 lg:col-span-5">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+              <Gift className="h-5 w-5 text-rose-400" />
               Conceder Teste Gratuito
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Libere dias de teste rapidamente por e-mail. A duração selecionada abaixo também é
-              usada no botão rápido de teste dos cards.
+            <p className="mt-1 text-xs text-zinc-400">
+              Libere dias de teste rapidamente por e-mail. A duração selecionada também vale para o
+              botão rápido nos cards.
             </p>
 
             <form onSubmit={handleQuickGrantTrial} className="mt-5 space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-300">
                   E-mail da empreendedora
                 </label>
                 <input
@@ -640,12 +606,12 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                   value={trialEmail}
                   onChange={(e) => setTrialEmail(e.target.value)}
                   placeholder="cliente@estudio.com"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
+                  className="input-glass w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-300">
                   Duração do teste
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -659,10 +625,8 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                           setTrialDays(daysOption);
                           setCustomTrialDays('');
                         }}
-                        className={`rounded-xl border py-2 text-sm font-semibold transition ${
-                          active
-                            ? 'border-rose-600 bg-rose-50 text-rose-800'
-                            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                        className={`rounded-xl py-2 text-sm font-semibold transition ${
+                          active ? 'btn-neon' : 'btn-glass'
                         }`}
                       >
                         {daysOption} dias
@@ -679,7 +643,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                     value={customTrialDays}
                     onChange={(e) => setCustomTrialDays(e.target.value)}
                     placeholder="Ou digite dias customizados (ex.: 10, 30)"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
+                    className="input-glass w-full rounded-xl px-3.5 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -687,7 +651,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
               <button
                 type="submit"
                 disabled={grantingTrial || !trialEmail.trim()}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn-neon flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-60"
               >
                 {grantingTrial ? (
                   <>
@@ -705,14 +669,14 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
           </div>
         </section>
 
-        {/* 3. Lista e Cards Individuais de Admins Cadastrados */}
+        {/* 3. Cards Individuais de Admins */}
         <section className="space-y-4">
-          <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs lg:flex-row lg:items-center">
+          <div className="glass-panel flex flex-col justify-between gap-4 rounded-3xl p-5 lg:flex-row lg:items-center">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="text-lg font-bold text-white">
                 Empreendedoras & Assinaturas ({filteredAdmins.length})
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-zinc-400">
                 Configure o preço personalizado do Pix, gerencie testes, libere, bloqueie ou exclua
                 contas individualmente.
               </p>
@@ -720,13 +684,13 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="relative min-w-[260px]">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Buscar por e-mail, nome ou estúdio..."
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
+                  className="input-glass w-full rounded-xl py-2.5 pl-10 pr-3.5 text-sm"
                 />
               </div>
 
@@ -744,9 +708,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                     type="button"
                     onClick={() => setStatusFilter(tab.key)}
                     className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                      statusFilter === tab.key
-                        ? 'bg-rose-700 text-white shadow-xs'
-                        : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      statusFilter === tab.key ? 'btn-neon' : 'btn-glass'
                     }`}
                   >
                     {tab.label}
@@ -757,17 +719,17 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
           </div>
 
           {loadingAdmins ? (
-            <div className="flex items-center justify-center gap-2 rounded-3xl border border-slate-200 bg-white py-16 text-sm text-slate-500">
-              <Loader2 className="h-5 w-5 animate-spin text-rose-600" />
+            <div className="glass-panel flex items-center justify-center gap-2 rounded-3xl py-16 text-sm text-zinc-400">
+              <Loader2 className="h-5 w-5 animate-spin text-rose-400" />
               Carregando contas cadastradas...
             </div>
           ) : filteredAdmins.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center">
-              <Users className="mx-auto h-10 w-10 text-slate-300" />
-              <p className="mt-3 text-sm font-semibold text-slate-700">
+            <div className="glass-panel rounded-3xl py-14 text-center">
+              <Users className="mx-auto h-10 w-10 text-zinc-600" />
+              <p className="mt-3 text-sm font-semibold text-zinc-200">
                 Nenhuma empreendedora encontrada
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-zinc-400">
                 Ajuste sua busca ou aguarde novos cadastros na plataforma.
               </p>
             </div>
@@ -784,17 +746,16 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                 return (
                   <article
                     key={row.userId}
-                    className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-md"
+                    className="glass-card glass-card-hover flex flex-col justify-between rounded-3xl p-5"
                   >
                     <div className="space-y-4">
-                      {/* Cabeçalho do Card */}
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <h3 className="truncate text-base font-bold text-slate-900">
+                          <h3 className="truncate text-base font-bold text-white">
                             {row.studioName}
                           </h3>
-                          <p className="truncate text-sm text-slate-600">{row.email}</p>
-                          <p className="mt-0.5 text-xs text-slate-500">
+                          <p className="truncate text-sm text-zinc-300">{row.email}</p>
+                          <p className="mt-0.5 text-xs text-zinc-400">
                             {row.ownerName ? `${row.ownerName} • ` : ''}
                             Cadastro em {formatDateBr(row.createdAt)}
                           </p>
@@ -804,16 +765,16 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
                               evalSub.kind === 'active'
-                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
+                                ? 'border border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
                                 : evalSub.kind === 'trial'
-                                  ? 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200'
-                                  : 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200'
+                                  ? 'border border-amber-400/40 bg-amber-500/15 text-amber-300'
+                                  : 'border border-rose-400/40 bg-rose-500/15 text-rose-300'
                             }`}
                           >
                             {evalSub.label}
                           </span>
                           {evalSub.expiresAt && (
-                            <p className="mt-1 text-[11px] text-slate-500">
+                            <p className="mt-1 text-[11px] text-zinc-400">
                               {evalSub.kind === 'blocked' ? 'Venceu' : 'Até'}{' '}
                               {formatDateBr(evalSub.expiresAt)}
                               {evalSub.daysRemaining !== null && evalSub.daysRemaining > 0
@@ -824,17 +785,16 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                         </div>
                       </div>
 
-                      {/* Categorias Selecionadas */}
                       <div className="flex flex-wrap gap-1.5">
                         {row.serviceCategories.length === 0 ? (
-                          <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs text-slate-500">
+                          <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-zinc-400">
                             Sem categorias selecionadas
                           </span>
                         ) : (
                           row.serviceCategories.map((slug) => (
                             <span
                               key={slug}
-                              className="rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-800 ring-1 ring-inset ring-rose-100"
+                              className="rounded-lg border border-rose-400/30 bg-rose-500/15 px-2.5 py-1 text-xs font-medium text-rose-200"
                             >
                               {categoryNameMap.get(slug) ?? slug}
                             </span>
@@ -842,14 +802,13 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                         )}
                       </div>
 
-                      {/* Link da Vitrine */}
                       {row.slug && showcaseUrl && (
-                        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-xs">
                           <a
                             href={`/v/${row.slug}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex min-w-0 items-center gap-1.5 truncate font-semibold text-rose-700 hover:underline"
+                            className="inline-flex min-w-0 items-center gap-1.5 truncate font-semibold text-rose-300 hover:text-rose-200 hover:underline"
                           >
                             <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                             <span className="truncate">/v/{row.slug}</span>
@@ -857,11 +816,11 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                           <button
                             type="button"
                             onClick={() => void handleCopyShowcase(row.slug!)}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                            className="btn-glass inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
                           >
                             {copiedSlug === row.slug ? (
                               <>
-                                <Check className="h-3 w-3 text-emerald-600" />
+                                <Check className="h-3 w-3 text-emerald-400" />
                                 Copiado
                               </>
                             ) : (
@@ -874,14 +833,13 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                         </div>
                       )}
 
-                      {/* Input Configurável do Valor do Pix (R$) */}
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
-                        <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      <div className="rounded-2xl border border-white/10 bg-black/35 p-3.5">
+                        <label className="mb-1.5 block text-xs font-semibold text-zinc-300">
                           Valor mensal do Pix (R$) para esta cliente
                         </label>
                         <div className="flex gap-2">
                           <div className="relative flex-1">
-                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">
                               R$
                             </span>
                             <input
@@ -894,14 +852,14 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                                   [row.userId]: e.target.value,
                                 }))
                               }
-                              className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm font-semibold text-slate-900 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
+                              className="input-glass w-full rounded-xl py-2 pl-9 pr-3 text-sm font-semibold"
                             />
                           </div>
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleSaveCustomPrice(row)}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                            className="btn-neon inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold disabled:opacity-50"
                           >
                             {isBusy ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -914,13 +872,12 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                       </div>
                     </div>
 
-                    {/* 4 Botões de Ação no Card */}
-                    <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 sm:grid-cols-4">
+                    <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/10 pt-4 sm:grid-cols-4">
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleCardAction(row, 'grant_trial')}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
+                        className="btn-glass inline-flex items-center justify-center gap-1.5 rounded-xl border-amber-400/35 px-3 py-2 text-xs font-bold text-amber-300 disabled:opacity-50"
                       >
                         <Clock className="h-3.5 w-3.5" />
                         Teste {effectiveTrialDays}d
@@ -930,7 +887,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleCardAction(row, 'activate')}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50"
+                        className="btn-glass inline-flex items-center justify-center gap-1.5 rounded-xl border-emerald-400/35 px-3 py-2 text-xs font-bold text-emerald-300 disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Liberar
@@ -940,7 +897,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleCardAction(row, 'revoke')}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+                        className="btn-glass inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-zinc-200 disabled:opacity-50"
                       >
                         <Ban className="h-3.5 w-3.5" />
                         Bloquear
@@ -950,7 +907,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                         type="button"
                         disabled={isBusy}
                         onClick={() => setDeleteTarget(row)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/15 px-3 py-2 text-xs font-bold text-red-300 transition hover:bg-red-500/25 disabled:opacity-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Excluir
@@ -966,18 +923,18 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
 
       {/* Modal de Confirmação de Exclusão */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+          <div className="glass-panel w-full max-w-md rounded-3xl p-6">
             <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-600">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-red-500/40 bg-red-500/15 text-red-400">
                 <Trash2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-slate-900">Excluir conta permanentemente?</h3>
-                <p className="mt-1 text-sm text-slate-600">
+                <h3 className="text-lg font-bold text-white">Excluir conta permanentemente?</h3>
+                <p className="mt-1 text-sm text-zinc-300">
                   Você está prestes a remover <strong>{deleteTarget.studioName}</strong> (
                   {deleteTarget.email}). Esta ação apaga a conta de login, a vitrine pública, todos
-                  os serviços, agendamentos e a assinatura — sem possibilidade de desfazer.
+                  os serviços, agendamentos e a assinatura.
                 </p>
               </div>
             </div>
@@ -987,7 +944,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                 type="button"
                 disabled={deletingUser}
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="btn-glass rounded-xl px-4 py-2.5 text-sm font-semibold"
               >
                 Cancelar
               </button>
@@ -995,7 +952,7 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
                 type="button"
                 disabled={deletingUser}
                 onClick={() => void handleConfirmDeleteUser()}
-                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-500 disabled:opacity-60"
               >
                 {deletingUser ? (
                   <>

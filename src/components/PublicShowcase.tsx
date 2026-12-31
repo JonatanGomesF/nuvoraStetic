@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -28,6 +28,7 @@ import {
   buildWhatsAppUrl,
   formatCurrencyBrl,
   formatDateBr,
+  getBrandCssVars,
   hexToRgba,
 } from '../utils/format';
 
@@ -68,7 +69,6 @@ export function PublicShowcase() {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
-  // Estado do Modal de Agendamento
   const [bookingService, setBookingService] = useState<SteticService | null>(null);
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
@@ -130,7 +130,6 @@ export function PublicShowcase() {
     return map;
   }, [categories]);
 
-  // Exibe abas/filtros APENAS para os tipos de serviço que a empreendedora presta
   const offeredCategories = useMemo(() => {
     if (!profile) return [];
     return (profile.service_categories ?? []).map((catSlug) => ({
@@ -194,9 +193,9 @@ export function PublicShowcase() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-medium text-slate-600 shadow-xs">
-          <Loader2 className="h-5 w-5 animate-spin text-rose-600" />
+      <div className="flex min-h-screen items-center justify-center p-6">
+        <div className="glass-panel flex items-center gap-3 rounded-2xl px-6 py-4 text-sm font-medium text-zinc-200">
+          <Loader2 className="h-5 w-5 animate-spin text-rose-400" />
           Carregando vitrine...
         </div>
       </div>
@@ -205,16 +204,17 @@ export function PublicShowcase() {
 
   if (notFound || !profile) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-        <div className="max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <Sparkles className="mx-auto h-10 w-10 text-rose-500" />
-          <h1 className="mt-4 text-xl font-bold text-slate-900">Vitrine não encontrada</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            {error || 'Verifique se o link do estúdio está correto ou entre em contato com a profissional.'}
+      <div className="flex min-h-screen items-center justify-center p-6">
+        <div className="glass-panel max-w-md rounded-3xl p-8 text-center">
+          <Sparkles className="mx-auto h-10 w-10 text-rose-400" />
+          <h1 className="mt-4 text-xl font-bold text-white">Vitrine não encontrada</h1>
+          <p className="mt-2 text-sm text-zinc-400">
+            {error ||
+              'Verifique se o link do estúdio está correto ou entre em contato com a profissional.'}
           </p>
           <Link
             to="/"
-            className="mt-6 inline-flex items-center justify-center rounded-xl bg-rose-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-800"
+            className="btn-neon mt-6 inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-bold"
           >
             Ir para NUVORA Stetic
           </Link>
@@ -223,12 +223,14 @@ export function PublicShowcase() {
     );
   }
 
-  const primary = profile.primary_color || '#be185d';
-  const accent = profile.accent_color || '#d97706';
-  const style = profile.design_style || 'classico';
+  const primary = profile.primary_color || '#ff2e88';
+  const accent = profile.accent_color || '#fb7185';
+  const style = profile.design_style || 'sofisticado';
 
   const isMinimal = style === 'minimalista';
   const isSophisticated = style === 'sofisticado';
+
+  const brandVars = getBrandCssVars(primary, accent) as CSSProperties;
 
   const confirmWhatsAppText = confirmedAppointment
     ? `Olá *${profile.studio_name}*! Acabei de solicitar um agendamento pela vitrine NUVORA Stetic:\n\n• *Serviço:* ${confirmedAppointment.service_name}\n• *Data:* ${formatDateBr(confirmedAppointment.appointment_date)}\n• *Horário:* ${confirmedAppointment.appointment_time}\n• *Cliente:* ${confirmedAppointment.client_name}\n• *Telefone:* ${confirmedAppointment.client_phone}${
@@ -238,53 +240,52 @@ export function PublicShowcase() {
 
   return (
     <div
-      className="min-h-screen text-slate-900"
       style={{
-        backgroundColor: isMinimal ? '#ffffff' : isSophisticated ? '#faf8f6' : '#f8fafc',
+        ...brandVars,
+        backgroundImage: `radial-gradient(circle at 14% 8%, ${hexToRgba(primary, 0.22)}, transparent 40%), radial-gradient(circle at 86% 16%, ${hexToRgba(accent, 0.16)}, transparent 38%)`,
       }}
+      className="min-h-screen bg-[#07060a] text-zinc-100"
     >
-      {/* Hero / Cabeçalho da Vitrine */}
-      <header
-        className={
-          isMinimal
-            ? 'border-b border-slate-200 bg-white'
-            : isSophisticated
-              ? 'text-white'
-              : 'border-b border-slate-200/70'
-        }
-        style={
-          isMinimal
-            ? undefined
-            : isSophisticated
-              ? {
-                  background: `linear-gradient(135deg, ${primary} 0%, #1e1b24 100%)`,
-                }
-              : {
-                  background: `linear-gradient(135deg, ${hexToRgba(primary, 0.13)} 0%, #ffffff 55%, ${hexToRgba(accent, 0.13)} 100%)`,
-                }
-        }
-      >
-        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
+      {/* Hero / Cabeçalho Vitrificado da Vitrine */}
+      <header className="relative overflow-hidden border-b border-white/10">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: isMinimal
+              ? 'rgba(10, 9, 15, 0.72)'
+              : isSophisticated
+                ? `linear-gradient(135deg, ${hexToRgba(primary, 0.28)} 0%, rgba(10, 8, 16, 0.92) 55%, ${hexToRgba(accent, 0.2)} 100%)`
+                : `linear-gradient(135deg, ${hexToRgba(primary, 0.18)} 0%, rgba(15, 12, 22, 0.85) 100%)`,
+          }}
+        />
+        <div className="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4 sm:gap-5">
               {profile.logo_url ? (
                 <img
                   src={profile.logo_url}
                   alt={profile.studio_name}
-                  className={`h-20 w-20 shrink-0 object-cover shadow-md ${
+                  className={`h-20 w-20 shrink-0 object-cover ${
                     isMinimal
-                      ? 'rounded-xl border border-slate-200'
+                      ? 'rounded-xl border border-white/20'
                       : isSophisticated
-                        ? 'rounded-full border-2 border-white/40'
-                        : 'rounded-3xl border-2 border-white'
+                        ? 'rounded-full border-2'
+                        : 'rounded-3xl border-2'
                   }`}
+                  style={{
+                    borderColor: hexToRgba(primary, 0.65),
+                    boxShadow: `0 0 28px ${hexToRgba(primary, 0.35)}`,
+                  }}
                 />
               ) : (
                 <div
-                  className={`flex h-20 w-20 shrink-0 items-center justify-center text-white shadow-md ${
+                  className={`flex h-20 w-20 shrink-0 items-center justify-center text-white ${
                     isMinimal ? 'rounded-xl' : isSophisticated ? 'rounded-full' : 'rounded-3xl'
                   }`}
-                  style={{ backgroundColor: isSophisticated ? accent : primary }}
+                  style={{
+                    background: `linear-gradient(135deg, ${primary}, ${accent})`,
+                    boxShadow: `0 0 26px ${hexToRgba(primary, 0.45)}`,
+                  }}
                 >
                   <Sparkles className="h-9 w-9" />
                 </div>
@@ -293,46 +294,36 @@ export function PublicShowcase() {
               <div>
                 <h1
                   className={
-                    isSophisticated
-                      ? 'font-serif-display text-4xl font-bold tracking-tight text-white sm:text-5xl'
-                      : isMinimal
-                        ? 'text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl'
-                        : 'font-serif-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl'
+                    isMinimal
+                      ? 'text-2xl font-bold tracking-tight text-white sm:text-3xl'
+                      : 'font-serif-display text-4xl font-bold tracking-tight text-white sm:text-5xl'
                   }
                 >
                   {profile.studio_name}
                 </h1>
 
                 {profile.bio && (
-                  <p
-                    className={`mt-2 max-w-xl text-sm leading-relaxed ${
-                      isSophisticated ? 'text-white/85' : 'text-slate-600'
-                    }`}
-                  >
+                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-300">
                     {profile.bio}
                   </p>
                 )}
 
-                <div
-                  className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium ${
-                    isSophisticated ? 'text-white/80' : 'text-slate-600'
-                  }`}
-                >
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-zinc-400">
                   {profile.opening_hours && (
                     <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5" />
+                      <Clock className="h-3.5 w-3.5" style={{ color: primary }} />
                       {profile.opening_hours}
                     </span>
                   )}
                   {profile.address && (
                     <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5" />
+                      <MapPin className="h-3.5 w-3.5" style={{ color: primary }} />
                       {profile.address}
                     </span>
                   )}
                   {profile.instagram && (
                     <span className="inline-flex items-center gap-1.5">
-                      <Instagram className="h-3.5 w-3.5" />
+                      <Instagram className="h-3.5 w-3.5" style={{ color: primary }} />
                       {profile.instagram}
                     </span>
                   )}
@@ -348,11 +339,7 @@ export function PublicShowcase() {
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-3 text-xs font-bold shadow-sm transition hover:opacity-90"
-                style={{
-                  backgroundColor: isSophisticated ? accent : primary,
-                  color: '#ffffff',
-                }}
+                className="btn-neon inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-3 text-xs font-bold"
               >
                 <MessageCircle className="h-4 w-4" />
                 Falar no WhatsApp
@@ -362,9 +349,8 @@ export function PublicShowcase() {
         </div>
       </header>
 
-      {/* Conteúdo Principal: Abas de Categorias e Lista de Serviços */}
+      {/* Conteúdo Principal */}
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
-        {/* Abas/Filtros APENAS para os tipos de serviço que a empreendedora presta */}
         {offeredCategories.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             {offeredCategories.length > 1 && (
@@ -373,16 +359,7 @@ export function PublicShowcase() {
                 onClick={() => setSelectedCategory('all')}
                 className={`px-4 py-2 text-xs font-bold transition ${
                   isMinimal ? 'rounded-lg' : 'rounded-full'
-                }`}
-                style={
-                  selectedCategory === 'all'
-                    ? { backgroundColor: primary, color: '#ffffff' }
-                    : {
-                        backgroundColor: '#ffffff',
-                        color: '#334155',
-                        border: '1px solid #cbd5e1',
-                      }
-                }
+                } ${selectedCategory === 'all' ? 'btn-neon' : 'btn-glass'}`}
               >
                 Todos os serviços
               </button>
@@ -397,16 +374,7 @@ export function PublicShowcase() {
                   onClick={() => setSelectedCategory(cat.slug)}
                   className={`px-4 py-2 text-xs font-bold transition ${
                     isMinimal ? 'rounded-lg' : 'rounded-full'
-                  }`}
-                  style={
-                    active
-                      ? { backgroundColor: primary, color: '#ffffff' }
-                      : {
-                          backgroundColor: '#ffffff',
-                          color: '#334155',
-                          border: `1px solid ${hexToRgba(primary, 0.25)}`,
-                        }
-                  }
+                  } ${active ? 'btn-neon' : 'btn-glass'}`}
                 >
                   {cat.name}
                 </button>
@@ -415,14 +383,13 @@ export function PublicShowcase() {
           </div>
         )}
 
-        {/* Grade de Serviços */}
         {visibleServices.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-16 text-center">
-            <Sparkles className="mx-auto h-10 w-10 text-slate-300" />
-            <p className="mt-3 text-sm font-semibold text-slate-700">
+          <div className="glass-panel rounded-3xl py-16 text-center">
+            <Sparkles className="mx-auto h-10 w-10 text-zinc-600" />
+            <p className="mt-3 text-sm font-semibold text-zinc-200">
               Nenhum serviço disponível nesta categoria no momento
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-zinc-400">
               Selecione outra aba acima ou entre em contato diretamente pelo WhatsApp.
             </p>
           </div>
@@ -431,27 +398,24 @@ export function PublicShowcase() {
             {visibleServices.map((svc) => (
               <article
                 key={svc.id}
-                className={`flex flex-col justify-between bg-white p-5 transition ${
-                  isMinimal
-                    ? 'rounded-xl border border-slate-200 hover:border-slate-400'
-                    : isSophisticated
-                      ? 'rounded-2xl border border-stone-200 shadow-sm hover:-translate-y-0.5 hover:shadow-md'
-                      : 'rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md'
+                className={`glass-card glass-card-hover flex flex-col justify-between p-5 ${
+                  isMinimal ? 'rounded-xl' : isSophisticated ? 'rounded-2xl' : 'rounded-3xl'
                 }`}
               >
                 <div>
                   <span
                     className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                     style={{
-                      backgroundColor: hexToRgba(primary, 0.1),
-                      color: primary,
+                      backgroundColor: hexToRgba(primary, 0.2),
+                      color: '#ffe4ef',
+                      border: `1px solid ${hexToRgba(primary, 0.4)}`,
                     }}
                   >
                     {categoryNameMap.get(svc.category_slug) ?? svc.category_slug}
                   </span>
 
                   <h2
-                    className={`mt-3 font-bold text-slate-900 ${
+                    className={`mt-3 font-bold text-white ${
                       isSophisticated ? 'font-serif-display text-2xl' : 'text-lg'
                     }`}
                   >
@@ -459,18 +423,18 @@ export function PublicShowcase() {
                   </h2>
 
                   {svc.description && (
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                    <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
                       {svc.description}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+                <div className="mt-5 space-y-3 border-t border-white/10 pt-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xl font-extrabold" style={{ color: accent }}>
+                    <span className="text-xl font-extrabold neon-text">
                       {formatCurrencyBrl(svc.price_brl)}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-400">
                       <Clock className="h-3.5 w-3.5" />
                       {svc.duration_minutes} min
                     </span>
@@ -479,10 +443,9 @@ export function PublicShowcase() {
                   <button
                     type="button"
                     onClick={() => openBooking(svc)}
-                    className={`w-full py-2.5 text-xs font-bold text-white shadow-xs transition hover:opacity-90 ${
+                    className={`btn-neon w-full py-2.5 text-xs font-bold ${
                       isMinimal ? 'rounded-lg' : 'rounded-xl'
                     }`}
-                    style={{ backgroundColor: primary }}
                   >
                     Agendar Horário
                   </button>
@@ -492,9 +455,9 @@ export function PublicShowcase() {
           </div>
         )}
 
-        <footer className="border-t border-slate-200/80 pt-6 text-center text-xs text-slate-400">
+        <footer className="border-t border-white/10 pt-6 text-center text-xs text-zinc-500">
           Vitrine criada com{' '}
-          <Link to="/" className="font-semibold text-slate-600 hover:underline">
+          <Link to="/" className="font-semibold text-zinc-300 hover:text-white hover:underline">
             NUVORA Stetic
           </Link>
         </footer>
@@ -502,62 +465,58 @@ export function PublicShowcase() {
 
       {/* Modal de Agendamento */}
       {bookingService && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs">
-          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+          <div className="glass-panel max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl p-6">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider" style={{ color: primary }}>
+                <p className="text-xs font-bold uppercase tracking-wider neon-text">
                   {profile.studio_name}
                 </p>
-                <h3 className="mt-0.5 text-lg font-bold text-slate-900">
+                <h3 className="mt-0.5 text-lg font-bold text-white">
                   {confirmedAppointment ? 'Agendamento Registrado!' : bookingService.name}
                 </h3>
                 {!confirmedAppointment && (
-                  <p className="text-xs font-medium text-slate-500">
+                  <p className="text-xs font-medium text-zinc-400">
                     {formatCurrencyBrl(bookingService.price_brl)} •{' '}
                     {bookingService.duration_minutes} minutos
                   </p>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setBookingService(null)}
-                className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
+              <button type="button" onClick={() => setBookingService(null)}>
+                <X className="h-5 w-5 text-zinc-400 hover:text-white" />
               </button>
             </div>
 
             {confirmedAppointment ? (
               <div className="space-y-5">
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 p-4 text-sm text-emerald-100">
                   <div className="flex items-center gap-2 font-bold">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                    <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                     Pedido enviado com sucesso!
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-emerald-800">
+                  <p className="mt-1 text-xs leading-relaxed text-emerald-100/80">
                     Agora clique no botão abaixo para confirmar seu horário diretamente no WhatsApp
                     do estúdio.
                   </p>
                 </div>
 
-                <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm">
+                <div className="space-y-2 rounded-2xl border border-white/10 bg-black/40 p-4 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Serviço</span>
-                    <span className="font-semibold text-slate-900">
+                    <span className="text-zinc-400">Serviço</span>
+                    <span className="font-semibold text-white">
                       {confirmedAppointment.service_name}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Data e Horário</span>
-                    <span className="font-semibold text-slate-900">
+                    <span className="text-zinc-400">Data e Horário</span>
+                    <span className="font-semibold text-white">
                       {formatDateBr(confirmedAppointment.appointment_date)} às{' '}
                       {confirmedAppointment.appointment_time}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Cliente</span>
-                    <span className="font-semibold text-slate-900">
+                    <span className="text-zinc-400">Cliente</span>
+                    <span className="font-semibold text-white">
                       {confirmedAppointment.client_name}
                     </span>
                   </div>
@@ -568,7 +527,7 @@ export function PublicShowcase() {
                     href={buildWhatsAppUrl(profile.whatsapp, confirmWhatsAppText)}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-[0_0_24px_rgba(16,185,129,0.35)] transition hover:-translate-y-0.5 hover:bg-emerald-500"
                   >
                     <MessageCircle className="h-5 w-5" />
                     Confirmar via WhatsApp
@@ -576,7 +535,7 @@ export function PublicShowcase() {
                   <button
                     type="button"
                     onClick={() => setBookingService(null)}
-                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="btn-glass w-full rounded-xl py-2.5 text-xs font-semibold"
                   >
                     Voltar para a vitrine
                   </button>
@@ -585,67 +544,67 @@ export function PublicShowcase() {
             ) : (
               <form onSubmit={handleSubmitBooking} className="space-y-4">
                 {bookingError && (
-                  <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-xs text-red-200">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
                     <span>{bookingError}</span>
                   </div>
                 )}
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-xs font-semibold text-zinc-300">
                       Seu Nome *
                     </label>
                     <div className="relative">
-                      <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <input
                         type="text"
                         required
                         value={clientName}
                         onChange={(e) => setClientName(e.target.value)}
                         placeholder="Nome completo"
-                        className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none"
+                        className="input-glass w-full rounded-xl py-2.5 pl-9 pr-3 text-sm"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-xs font-semibold text-zinc-300">
                       Seu WhatsApp *
                     </label>
                     <div className="relative">
-                      <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <input
                         type="tel"
                         required
                         value={clientPhone}
                         onChange={(e) => setClientPhone(e.target.value)}
                         placeholder="(11) 99999-9999"
-                        className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none"
+                        className="input-glass w-full rounded-xl py-2.5 pl-9 pr-3 text-sm"
                       />
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-zinc-300">
                     Escolha a Data *
                   </label>
                   <div className="relative">
-                    <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                     <input
                       type="date"
                       required
                       min={new Date().toISOString().split('T')[0]}
                       value={appointmentDate}
                       onChange={(e) => setAppointmentDate(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 focus:border-rose-400 focus:outline-none"
+                      className="input-glass w-full rounded-xl py-2.5 pl-9 pr-3 text-sm"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-zinc-300">
                     Escolha o Horário *
                   </label>
                   <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
@@ -656,20 +615,9 @@ export function PublicShowcase() {
                           key={slot}
                           type="button"
                           onClick={() => setAppointmentTime(slot)}
-                          className="rounded-lg border py-1.5 text-xs font-semibold transition"
-                          style={
-                            active
-                              ? {
-                                  backgroundColor: primary,
-                                  borderColor: primary,
-                                  color: '#ffffff',
-                                }
-                              : {
-                                  backgroundColor: '#ffffff',
-                                  borderColor: '#cbd5e1',
-                                  color: '#334155',
-                                }
-                          }
+                          className={`rounded-lg py-1.5 text-xs font-bold transition ${
+                            active ? 'btn-neon' : 'btn-glass'
+                          }`}
                         >
                           {slot}
                         </button>
@@ -679,7 +627,7 @@ export function PublicShowcase() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-zinc-300">
                     Observações (opcional)
                   </label>
                   <textarea
@@ -687,15 +635,14 @@ export function PublicShowcase() {
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Alguma preferência ou observação?"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none"
+                    className="input-glass w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold text-white shadow-sm transition hover:opacity-90 disabled:opacity-60"
-                  style={{ backgroundColor: primary }}
+                  className="btn-neon flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold disabled:opacity-60"
                 >
                   {submitting ? (
                     <>

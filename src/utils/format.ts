@@ -75,14 +75,30 @@ export function getShowcaseUrl(slug: string): string {
   return `${origin}/v/${slug}`;
 }
 
-export function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return `rgba(190, 24, 93, ${alpha})`;
+export function hexToRgbString(hex: string | null | undefined, fallback = '255, 46, 136'): string {
+  const clean = (hex ?? '').replace('#', '').trim();
+  if (clean.length !== 6) return fallback;
   const r = Number.parseInt(clean.slice(0, 2), 16);
   const g = Number.parseInt(clean.slice(2, 4), 16);
   const b = Number.parseInt(clean.slice(4, 6), 16);
-  if ([r, g, b].some((n) => Number.isNaN(n))) {
-    return `rgba(190, 24, 93, ${alpha})`;
-  }
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  if ([r, g, b].some((n) => Number.isNaN(n))) return fallback;
+  return `${r}, ${g}, ${b}`;
+}
+
+export function hexToRgba(hex: string, alpha: number): string {
+  return `rgba(${hexToRgbString(hex)}, ${alpha})`;
+}
+
+export function getBrandCssVars(
+  primaryColor?: string | null,
+  accentColor?: string | null
+): Record<string, string> {
+  const primary = primaryColor?.trim() || '#ff2e88';
+  const accent = accentColor?.trim() || '#fb7185';
+  return {
+    '--brand-primary': primary,
+    '--brand-accent': accent,
+    '--brand-primary-rgb': hexToRgbString(primary, '255, 46, 136'),
+    '--brand-accent-rgb': hexToRgbString(accent, '251, 113, 133'),
+  };
 }

@@ -53,9 +53,9 @@ export async function provisionEntrepreneurAccount(params: {
       studio_name: params.studioName.trim(),
       slug: uniqueSlug,
       service_categories: params.serviceCategories,
-      primary_color: '#be185d',
-      accent_color: '#d97706',
-      design_style: 'classico',
+      primary_color: '#ff2e88',
+      accent_color: '#fb7185',
+      design_style: 'sofisticado',
       bio: `Bem-vinda ao ${params.studioName.trim()}! Agende seu horário online com praticidade.`,
       opening_hours: 'Seg a Sáb • 09:00 às 19:00',
     })

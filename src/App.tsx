@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { Loader2, Sparkles } from 'lucide-react';
 import { AdminView } from './components/AdminView';
 import { AuthScreen } from './components/AuthScreen';
+import { DemoAdminView, DemoShowcaseView } from './components/DemoViews';
 import { EntrepreneurDashboard } from './components/EntrepreneurDashboard';
 import { PaywallPixScreen } from './components/PaywallPixScreen';
 import { PublicShowcase } from './components/PublicShowcase';
@@ -39,7 +40,6 @@ function WorkspaceApp() {
     const user = activeSession.user;
     const email = user.email ?? '';
 
-    // Conta Master exclusiva: não precisa de stetic_profiles nem paywall
     if (isMasterEmail(email)) {
       setProfile(null);
       setSubscription(null);
@@ -50,15 +50,13 @@ function WorkspaceApp() {
     try {
       let userProfile = await fetchMyProfile(user.id);
 
-      // Se a conta veio de confirmação de e-mail, provisiona perfil + trial automaticamente
       if (!userProfile) {
         const meta = user.user_metadata ?? {};
         const metaStudioName =
           typeof meta.studio_name === 'string' && meta.studio_name.trim()
             ? meta.studio_name.trim()
             : `Estúdio ${(email.split('@')[0] || 'Nuvora').replace(/[^a-zA-Z0-9 ]/g, ' ')}`;
-        const metaOwnerName =
-          typeof meta.owner_name === 'string' ? meta.owner_name : null;
+        const metaOwnerName = typeof meta.owner_name === 'string' ? meta.owner_name : null;
         const metaCategories = Array.isArray(meta.service_categories)
           ? (meta.service_categories as string[])
           : [];
@@ -130,12 +128,12 @@ function WorkspaceApp() {
 
   if (initializing) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 text-slate-900">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-700 text-white shadow-sm">
+      <div className="flex min-h-screen flex-col items-center justify-center p-6 text-zinc-100">
+        <div className="btn-neon flex h-12 w-12 items-center justify-center rounded-2xl">
           <Sparkles className="h-6 w-6" />
         </div>
-        <div className="mt-4 flex items-center gap-2 text-sm font-medium text-slate-600">
-          <Loader2 className="h-4 w-4 animate-spin text-rose-600" />
+        <div className="mt-4 flex items-center gap-2 text-sm font-medium text-zinc-400">
+          <Loader2 className="h-4 w-4 animate-spin text-rose-400" />
           Carregando NUVORA Stetic...
         </div>
       </div>
@@ -160,10 +158,10 @@ function WorkspaceApp() {
 
   if (bootError || !profile) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-        <div className="max-w-md rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">Não foi possível carregar seu painel</h2>
-          <p className="mt-2 text-sm text-slate-600">
+      <div className="flex min-h-screen items-center justify-center p-6">
+        <div className="glass-panel max-w-md rounded-3xl p-7 text-center">
+          <h2 className="text-lg font-bold text-white">Não foi possível carregar seu painel</h2>
+          <p className="mt-2 text-sm text-zinc-400">
             {bootError ||
               'Verifique se o script supabase/schema.sql foi executado no seu banco Supabase.'}
           </p>
@@ -171,14 +169,14 @@ function WorkspaceApp() {
             <button
               type="button"
               onClick={() => void handleRefreshWorkspace()}
-              className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800"
+              className="btn-neon rounded-xl px-4 py-2.5 text-sm font-bold"
             >
               Tentar novamente
             </button>
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="btn-glass rounded-xl px-4 py-2.5 text-sm font-semibold"
             >
               Sair
             </button>
@@ -221,6 +219,8 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/v/:slug" element={<PublicShowcase />} />
+        <Route path="/demo/admin" element={<DemoAdminView />} />
+        <Route path="/demo/vitrine" element={<DemoShowcaseView />} />
         <Route path="*" element={<WorkspaceApp />} />
       </Routes>
     </BrowserRouter>

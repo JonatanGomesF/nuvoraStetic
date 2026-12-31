@@ -61,32 +61,28 @@ export function CategoryMultiSelect({
   return (
     <div ref={containerRef} className="relative">
       {label && (
-        <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-          {label} {required && <span className="text-rose-600">*</span>}
+        <label className="mb-1.5 block text-sm font-semibold text-zinc-200">
+          {label} {required && <span className="neon-text">*</span>}
         </label>
       )}
 
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex min-h-[46px] w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-2 text-left text-sm transition focus:outline-none focus:ring-2 ${
-          error
-            ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
-            : open
-              ? 'border-rose-400 ring-2 ring-rose-100'
-              : 'border-slate-300 hover:border-slate-400 focus:border-rose-400 focus:ring-rose-100'
+        className={`input-glass flex min-h-[46px] w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-left text-sm ${
+          error ? 'border-red-400/70' : open ? 'border-rose-400/75 ring-2 ring-rose-500/20' : ''
         }`}
       >
         <div className="flex flex-1 flex-wrap items-center gap-1.5">
           {loading ? (
-            <span className="text-slate-400">Carregando categorias...</span>
+            <span className="text-zinc-400">Carregando categorias...</span>
           ) : selectedItems.length === 0 ? (
-            <span className="text-slate-400">{placeholder}</span>
+            <span className="text-zinc-400">{placeholder}</span>
           ) : (
             selectedItems.map((cat) => (
               <span
                 key={cat.id}
-                className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200"
+                className="inline-flex items-center gap-1 rounded-lg border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-xs font-semibold text-rose-100"
               >
                 {cat.name}
                 <span
@@ -103,7 +99,7 @@ export function CategoryMultiSelect({
                       toggleSlug(cat.slug);
                     }
                   }}
-                  className="rounded-full p-0.5 text-rose-500 hover:bg-rose-100 hover:text-rose-800"
+                  className="rounded-full p-0.5 text-rose-200 hover:bg-rose-500/30 hover:text-white"
                   aria-label={`Remover ${cat.name}`}
                 >
                   <X className="h-3 w-3" />
@@ -114,32 +110,32 @@ export function CategoryMultiSelect({
         </div>
 
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 z-40 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/70">
-          <div className="border-b border-slate-100 p-2.5">
+        <div className="absolute left-0 right-0 z-40 mt-2 overflow-hidden rounded-2xl border border-white/15 bg-[#110e19]/95 shadow-2xl shadow-black/70 backdrop-blur-xl">
+          <div className="border-b border-white/10 p-2.5">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar tipo de serviço..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-400 focus:bg-white focus:outline-none"
+                className="input-glass w-full rounded-xl py-2 pl-9 pr-3 text-sm"
               />
             </div>
           </div>
 
           <div className="max-h-56 overflow-y-auto p-1.5">
             {loading ? (
-              <div className="px-3 py-6 text-center text-sm text-slate-500">
+              <div className="px-3 py-6 text-center text-sm text-zinc-400">
                 Carregando tipos de serviço...
               </div>
             ) : filtered.length === 0 ? (
-              <div className="px-3 py-6 text-center text-sm text-slate-500">
+              <div className="px-3 py-6 text-center text-sm text-zinc-400">
                 {categories.length === 0
                   ? 'Nenhuma categoria ativa cadastrada no Supabase.'
                   : 'Nenhuma categoria encontrada para essa busca.'}
@@ -154,38 +150,38 @@ export function CategoryMultiSelect({
                     onClick={() => toggleSlug(cat.slug)}
                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition ${
                       isSelected
-                        ? 'bg-rose-50 font-semibold text-rose-900'
-                        : 'text-slate-700 hover:bg-slate-50'
+                        ? 'bg-rose-500/20 font-semibold text-white'
+                        : 'text-zinc-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
                       <span
                         className={`flex h-5 w-5 items-center justify-center rounded-md border transition ${
                           isSelected
-                            ? 'border-rose-600 bg-rose-600 text-white'
-                            : 'border-slate-300 bg-white'
+                            ? 'border-rose-400 bg-rose-500 text-white shadow-[0_0_12px_rgba(255,46,136,0.5)]'
+                            : 'border-white/25 bg-black/40'
                         }`}
                       >
                         {isSelected && <Check className="h-3.5 w-3.5" />}
                       </span>
                       <span>{cat.name}</span>
                     </span>
-                    <span className="text-[11px] font-medium text-slate-400">/{cat.slug}</span>
+                    <span className="text-[11px] font-medium text-zinc-500">/{cat.slug}</span>
                   </button>
                 );
               })
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+          <div className="flex items-center justify-between border-t border-white/10 bg-black/30 px-3 py-2 text-xs text-zinc-400">
             <span className="inline-flex items-center gap-1">
-              <Sparkles className="h-3.5 w-3.5 text-rose-500" />
+              <Sparkles className="h-3.5 w-3.5 text-rose-400" />
               {selectedSlugs.length} selecionado(s)
             </span>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="font-semibold text-rose-600 hover:text-rose-700"
+              className="font-semibold text-rose-400 hover:text-rose-300"
             >
               Concluir
             </button>
@@ -193,7 +189,7 @@ export function CategoryMultiSelect({
         </div>
       )}
 
-      {error && <p className="mt-1.5 text-xs font-medium text-red-600">{error}</p>}
+      {error && <p className="mt-1.5 text-xs font-medium text-red-400">{error}</p>}
     </div>
   );
 }
