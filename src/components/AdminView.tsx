@@ -44,6 +44,7 @@ import {
   parsePriceInput,
   slugify,
 } from '../utils/format';
+import { InstallAppButton } from './InstallAppButton';
 
 interface AdminViewProps {
   userEmail: string;
@@ -363,7 +364,9 @@ export function AdminView({ userEmail, accessToken, onSignOut }: AdminViewProps)
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <InstallAppButton />
+
             <button
               type="button"
               onClick={() => {

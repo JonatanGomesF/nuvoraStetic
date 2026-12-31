@@ -207,6 +207,7 @@ function WorkspaceApp() {
     <EntrepreneurDashboard
       profile={profile}
       subscription={subscription}
+      accessToken={session.access_token}
       onProfileUpdated={(updated) => setProfile(updated)}
       onOpenPaywall={() => setManualPaywallOpen(true)}
       onSignOut={handleSignOut}

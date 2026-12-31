@@ -2,6 +2,7 @@ import { useMemo, useState, type ChangeEvent, type CSSProperties, type FormEvent
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
+  BarChart3,
   Calendar,
   Camera,
   Check,
@@ -37,6 +38,8 @@ import {
   hexToRgba,
 } from '../utils/format';
 import { CategoryAmbientBackground } from './CategoryAmbientBackground';
+import { InstallAppButton } from './InstallAppButton';
+import { SalesDashboard } from './SalesDashboard';
 
 const DEMO_SLOTS = [
   '09:00',
@@ -106,7 +109,7 @@ function DemoTopBar({ currentView }: DemoTopBarProps) {
  * Experiência interativa gratuita do Painel ADM fictício (/demo/admin)
  */
 export function DemoAdminView() {
-  const [activeTab, setActiveTab] = useState<'overview' | 'services'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'sales' | 'services'>('overview');
   const [primaryColor, setPrimaryColor] = useState(INITIAL_DEMO_PROFILE.primary_color);
   const [accentColor, setAccentColor] = useState(INITIAL_DEMO_PROFILE.accent_color);
   const [logoUrl, setLogoUrl] = useState(INITIAL_DEMO_PROFILE.logo_url || '');
@@ -233,6 +236,8 @@ export function DemoAdminView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <InstallAppButton />
+
             <button
               type="button"
               onClick={() => setLogoModalOpen(true)}
@@ -317,6 +322,16 @@ export function DemoAdminView() {
           </button>
           <button
             type="button"
+            onClick={() => setActiveTab('sales')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+              activeTab === 'sales' ? 'btn-neon' : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4" />
+            Dashboard de Vendas
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('services')}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               activeTab === 'services' ? 'btn-neon' : 'text-zinc-300 hover:bg-white/5 hover:text-white'
@@ -327,7 +342,15 @@ export function DemoAdminView() {
           </button>
         </div>
 
-        {activeTab === 'overview' ? (
+        {activeTab === 'sales' ? (
+          <SalesDashboard
+            appointments={appointments}
+            services={services}
+            categories={DEMO_CATEGORIES}
+            primaryColor={primaryColor}
+            accentColor={accentColor}
+          />
+        ) : activeTab === 'overview' ? (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="glass-card glass-card-hover rounded-2xl p-5">
@@ -411,7 +434,7 @@ export function DemoAdminView() {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                      {appt.status !== 'confirmed' && (
+                      {appt.status === 'pending' && (
                         <button
                           type="button"
                           onClick={() => handleStatusChange(appt.id, 'confirmed')}
@@ -420,14 +443,20 @@ export function DemoAdminView() {
                           Confirmar
                         </button>
                       )}
-                      {appt.status !== 'completed' && (
+                      {appt.status === 'confirmed' && (
                         <button
                           type="button"
                           onClick={() => handleStatusChange(appt.id, 'completed')}
-                          className="btn-glass rounded-xl px-3 py-2 text-xs font-bold text-sky-300"
+                          className="btn-glass rounded-xl border-sky-400/35 px-3 py-2 text-xs font-bold text-sky-300"
                         >
                           Concluir
                         </button>
+                      )}
+                      {appt.status === 'completed' && (
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-200">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                          Concluído
+                        </span>
                       )}
                     </div>
                   </div>

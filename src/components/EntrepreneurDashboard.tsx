@@ -9,6 +9,9 @@ import {
 } from 'react';
 import {
   AlertCircle,
+  BarChart3,
+  Bell,
+  BellRing,
   Calendar,
   Camera,
   Check,
@@ -41,11 +44,20 @@ import {
   subscribeToServiceCategories,
 } from '../services/categoryService';
 import {
+  enablePushNotificationsForUser,
+  getCurrentPushStatus,
+  sendTestPushNotification,
+  showLocalAppointmentNotification,
+  syncPushSubscriptionIfPermitted,
+} from '../services/pushService';
+import {
+  createManualCompletedSale,
   createStudioService,
   deleteAppointment,
   deleteStudioService,
   fetchMyAppointments,
   fetchMyServices,
+  subscribeToMyAppointments,
   updateAppointmentStatus,
   updateMyProfile,
   updateStudioService,
@@ -72,16 +84,19 @@ import {
 } from '../utils/format';
 import { CategoryAmbientBackground } from './CategoryAmbientBackground';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
+import { InstallAppButton } from './InstallAppButton';
+import { SalesDashboard } from './SalesDashboard';
 
 interface EntrepreneurDashboardProps {
   profile: SteticProfile;
   subscription: SubscriptionRecord | null;
+  accessToken: string;
   onProfileUpdated: (profile: SteticProfile) => void;
   onOpenPaywall: () => void;
   onSignOut: () => Promise<void>;
 }
 
-type ActiveTab = 'overview' | 'services' | 'settings';
+type ActiveTab = 'overview' | 'sales' | 'services' | 'settings';
 
 const DESIGN_STYLES: Array<{
   id: DesignStyle;
@@ -108,6 +123,7 @@ const DESIGN_STYLES: Array<{
 export function EntrepreneurDashboard({
   profile,
   subscription,
+  accessToken,
   onProfileUpdated,
   onOpenPaywall,
   onSignOut,
@@ -118,6 +134,11 @@ export function EntrepreneurDashboard({
   const [appointments, setAppointments] = useState<SteticAppointment[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  // Estado das notificações Push no celular
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [testingPush, setTestingPush] = useState(false);
 
   const [appointmentFilter, setAppointmentFilter] = useState<'all' | AppointmentStatus>('all');
   const [busyAppointmentId, setBusyAppointmentId] = useState<string | null>(null);
@@ -198,10 +219,42 @@ export function EntrepreneurDashboard({
 
   useEffect(() => {
     void loadAll();
-    return subscribeToServiceCategories(() => {
+    const unsubCategories = subscribeToServiceCategories(() => {
       void fetchActiveServiceCategories().then(setCategories).catch(console.error);
     });
-  }, [loadAll]);
+    const unsubAppointments = subscribeToMyAppointments(profile.id, (incoming) => {
+      setAppointments((prev) => {
+        if (prev.some((a) => a.id === incoming.id)) return prev;
+        return [incoming, ...prev];
+      });
+      if (incoming.status === 'pending') {
+        showToast(
+          'success',
+          `Novo agendamento: ${incoming.client_name} — ${incoming.service_name} (${formatDateBr(incoming.appointment_date)} às ${incoming.appointment_time})`
+        );
+        void showLocalAppointmentNotification(
+          `💖 Novo Agendamento — ${profile.studio_name}`,
+          `${incoming.client_name} agendou ${incoming.service_name} para ${formatDateBr(incoming.appointment_date)} às ${incoming.appointment_time}.`
+        );
+      }
+    });
+
+    // Sincroniza notificações push automaticamente se já autorizadas
+    void getCurrentPushStatus().then(async (st) => {
+      if (st.subscribed) {
+        setPushSubscribed(true);
+        await syncPushSubscriptionIfPermitted(profile.id);
+      } else if (st.permission === 'granted') {
+        const synced = await syncPushSubscriptionIfPermitted(profile.id);
+        setPushSubscribed(synced);
+      }
+    });
+
+    return () => {
+      unsubCategories();
+      unsubAppointments();
+    };
+  }, [loadAll, profile.id, profile.studio_name, showToast]);
 
   const evalSub = useMemo(
     () => evaluateSubscription(subscription, profile.email),
@@ -334,6 +387,73 @@ export function EntrepreneurDashboard({
     } finally {
       setSavingLogo(false);
     }
+  };
+
+  const handleEnablePush = async () => {
+    setPushBusy(true);
+    try {
+      const result = await enablePushNotificationsForUser(profile.id);
+      if (result.ok) {
+        setPushSubscribed(true);
+        showToast('success', result.message);
+      } else {
+        showToast('error', result.message);
+      }
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Erro ao ativar notificações.');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleTestPush = async () => {
+    setTestingPush(true);
+    try {
+      const res = await sendTestPushNotification(accessToken);
+      if (res.sent > 0) {
+        showToast(
+          'success',
+          `Notificação de teste enviada para ${res.sent} aparelho(s)! Confira a barra do seu celular.`
+        );
+      } else {
+        showToast(
+          'error',
+          res.message ||
+            'Nenhum aparelho inscrito ainda. Clique em "Ativar notificações no celular" primeiro.'
+        );
+      }
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Erro ao testar notificação.');
+    } finally {
+      setTestingPush(false);
+    }
+  };
+
+  const handleCreateManualSale = async (payload: {
+    serviceId: string | null;
+    serviceName: string;
+    priceBrl: number;
+    categorySlug: string | null;
+    clientName: string;
+    clientPhone: string;
+    date: string;
+    time: string;
+    notes?: string;
+  }) => {
+    const created = await createManualCompletedSale({
+      profile_id: profile.id,
+      service_id: payload.serviceId,
+      service_name: payload.serviceName,
+      service_price_brl: payload.priceBrl,
+      category_slug: payload.categorySlug,
+      client_name: payload.clientName,
+      client_phone: payload.clientPhone,
+      appointment_date: payload.date,
+      appointment_time: payload.time,
+      notes: payload.notes,
+    });
+    setAppointments((prev) => [created, ...prev]);
+    showToast('success', `Venda "${created.service_name}" registrada no Dashboard!`);
   };
 
   // Ações de Agendamentos
@@ -599,6 +719,9 @@ export function EntrepreneurDashboard({
               </span>
             )}
 
+            {/* Botão PWA: Instalar aplicativo no celular */}
+            <InstallAppButton />
+
             {/* Botão rápido de Logo */}
             <button
               type="button"
@@ -654,46 +777,98 @@ export function EntrepreneurDashboard({
           </div>
         )}
 
-        {/* Card do Link da Vitrine Pública */}
-        <section className="glass-card glass-card-hover flex flex-col justify-between gap-4 rounded-3xl p-5 sm:flex-row sm:items-center">
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider neon-text">
-              Link da sua Vitrine Pública
-            </p>
-            <p className="truncate font-mono text-sm font-semibold text-white">{showcaseUrl}</p>
-            <p className="text-xs text-zinc-400">
-              Compartilhe na bio do Instagram e WhatsApp para receber agendamentos sem login.
-            </p>
+        {/* Barra de Notificações no Celular + Link da Vitrine Pública */}
+        <section className="grid gap-4 lg:grid-cols-12">
+          <div className="glass-card glass-card-hover flex flex-col justify-between gap-4 rounded-3xl p-5 sm:flex-row sm:items-center lg:col-span-7">
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-bold uppercase tracking-wider neon-text">
+                Link da sua Vitrine Pública
+              </p>
+              <p className="truncate font-mono text-sm font-semibold text-white">{showcaseUrl}</p>
+              <p className="text-xs text-zinc-400">
+                Compartilhe na bio do Instagram e WhatsApp para receber agendamentos sem login.
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopyShowcaseLink()}
+                className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="h-4 w-4 text-emerald-400" />
+                    Copiado!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4" />
+                    Copiar Link
+                  </>
+                )}
+              </button>
+
+              <a
+                href={`/v/${profile.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-neon inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Abrir Vitrine
+              </a>
+            </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void handleCopyShowcaseLink()}
-              className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold"
-            >
-              {copiedLink ? (
-                <>
-                  <Check className="h-4 w-4 text-emerald-400" />
-                  Link Copiado!
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4" />
-                  Copiar Link
-                </>
-              )}
-            </button>
+          <div className="glass-card glass-card-hover flex flex-col justify-between gap-3 rounded-3xl p-5 sm:flex-row sm:items-center lg:col-span-5">
+            <div className="min-w-0 space-y-1">
+              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-300">
+                {pushSubscribed ? (
+                  <BellRing className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Bell className="h-3.5 w-3.5 text-rose-400" />
+                )}
+                Notificações no Celular
+              </p>
+              <p className="text-xs leading-relaxed text-zinc-300">
+                {pushSubscribed
+                  ? 'Ativo! Todo novo agendamento chegará na barra de notificações do seu celular.'
+                  : 'Ative para receber alertas na barra de notificações do celular a cada agendamento.'}
+              </p>
+            </div>
 
-            <a
-              href={`/v/${profile.slug}`}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-neon inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold"
-            >
-              <ExternalLink className="h-4 w-4" />
-              Abrir Vitrine
-            </a>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              {!pushSubscribed ? (
+                <button
+                  type="button"
+                  disabled={pushBusy}
+                  onClick={() => void handleEnablePush()}
+                  className="btn-neon inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold disabled:opacity-60"
+                >
+                  {pushBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Bell className="h-3.5 w-3.5" />
+                  )}
+                  Ativar notificações
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={testingPush}
+                  onClick={() => void handleTestPush()}
+                  className="btn-glass inline-flex items-center gap-1.5 rounded-xl border-emerald-400/40 px-3.5 py-2.5 text-xs font-bold text-emerald-200 disabled:opacity-60"
+                >
+                  {testingPush ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <BellRing className="h-3.5 w-3.5 text-emerald-400" />
+                  )}
+                  Testar alerta
+                </button>
+              )}
+            </div>
           </div>
         </section>
 
@@ -702,6 +877,7 @@ export function EntrepreneurDashboard({
           {(
             [
               { id: 'overview', label: 'Resumo & Agendamentos', icon: LayoutDashboard },
+              { id: 'sales', label: 'Dashboard de Vendas', icon: BarChart3 },
               { id: 'services', label: `Meus Serviços (${services.length})`, icon: Scissors },
               { id: 'settings', label: 'Configurações & Vitrine', icon: Settings },
             ] as const
@@ -871,37 +1047,60 @@ export function EntrepreneurDashboard({
                             WhatsApp
                           </a>
 
-                          {appt.status !== 'confirmed' && (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleAppointmentStatus(appt.id, 'confirmed')}
-                              className="btn-glass rounded-xl border-emerald-400/35 px-3 py-2 text-xs font-bold text-emerald-300 disabled:opacity-50"
-                            >
-                              Confirmar
-                            </button>
+                          {/* Fluxo correto: Pendente -> Confirmar -> Concluir -> Concluído */}
+                          {appt.status === 'pending' && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleAppointmentStatus(appt.id, 'confirmed')}
+                                className="btn-glass rounded-xl border-emerald-400/35 px-3 py-2 text-xs font-bold text-emerald-300 disabled:opacity-50"
+                              >
+                                Confirmar
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleAppointmentStatus(appt.id, 'cancelled')}
+                                className="btn-glass rounded-xl px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-50"
+                              >
+                                Cancelar
+                              </button>
+                            </>
                           )}
 
-                          {appt.status !== 'completed' && (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleAppointmentStatus(appt.id, 'completed')}
-                              className="btn-glass rounded-xl border-sky-400/35 px-3 py-2 text-xs font-bold text-sky-300 disabled:opacity-50"
-                            >
-                              Concluir
-                            </button>
+                          {appt.status === 'confirmed' && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleAppointmentStatus(appt.id, 'completed')}
+                                className="btn-glass rounded-xl border-sky-400/40 px-3 py-2 text-xs font-bold text-sky-300 disabled:opacity-50"
+                              >
+                                Concluir
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleAppointmentStatus(appt.id, 'cancelled')}
+                                className="btn-glass rounded-xl px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-50"
+                              >
+                                Cancelar
+                              </button>
+                            </>
                           )}
 
-                          {appt.status !== 'cancelled' && (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleAppointmentStatus(appt.id, 'cancelled')}
-                              className="btn-glass rounded-xl px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-50"
-                            >
-                              Cancelar
-                            </button>
+                          {appt.status === 'completed' && (
+                            <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-200">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                              Concluído
+                            </span>
+                          )}
+
+                          {appt.status === 'cancelled' && (
+                            <span className="inline-flex items-center rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-400">
+                              Cancelado
+                            </span>
                           )}
 
                           <button
@@ -921,6 +1120,18 @@ export function EntrepreneurDashboard({
               )}
             </div>
           </div>
+        )}
+
+        {/* ==================== ABA 1.5: DASHBOARD DE VENDAS ==================== */}
+        {activeTab === 'sales' && (
+          <SalesDashboard
+            appointments={appointments}
+            services={services}
+            categories={categories}
+            primaryColor={primaryColor}
+            accentColor={accentColor}
+            onCreateManualSale={handleCreateManualSale}
+          />
         )}
 
         {/* ==================== ABA 2: GESTÃO DE SERVIÇOS (CRUD) ==================== */}

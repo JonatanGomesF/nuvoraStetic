@@ -8,6 +8,7 @@ import type {
   SteticService,
 } from '../types';
 import { slugify } from '../utils/format';
+import { triggerAppointmentPushNotification } from './pushService';
 import { ensureInitialTrialSubscription } from './subscriptionService';
 
 export async function generateUniqueStudioSlug(studioName: string, excludeUserId?: string): Promise<string> {
@@ -355,5 +356,83 @@ export async function createPublicAppointment(input: {
     throw new Error(`Não foi possível registrar seu agendamento: ${error.message}`);
   }
 
-  return data as SteticAppointment;
+  // Dispara notificação Push para a barra de notificações do celular da empreendedora
+  void triggerAppointmentPushNotification(data.id);
+
+  return {
+    ...data,
+    service_price_brl: data.service_price_brl !== null ? Number(data.service_price_brl) : null,
+  } as SteticAppointment;
+}
+
+export async function createManualCompletedSale(input: {
+  profile_id: string;
+  service_id: string | null;
+  service_name: string;
+  service_price_brl: number;
+  category_slug: string | null;
+  client_name: string;
+  client_phone: string;
+  appointment_date: string;
+  appointment_time: string;
+  notes?: string | null;
+}): Promise<SteticAppointment> {
+  const { data, error } = await supabase
+    .from('stetic_appointments')
+    .insert({
+      profile_id: input.profile_id,
+      service_id: input.service_id,
+      service_name: input.service_name,
+      service_price_brl: input.service_price_brl,
+      category_slug: input.category_slug,
+      client_name: input.client_name.trim(),
+      client_phone: input.client_phone.trim(),
+      appointment_date: input.appointment_date,
+      appointment_time: input.appointment_time,
+      notes: input.notes?.trim() || null,
+      status: 'completed',
+    })
+    .select('*')
+    .single();
+
+  if (error) {
+    throw new Error(`Erro ao registrar venda: ${error.message}`);
+  }
+
+  return {
+    ...data,
+    service_price_brl: data.service_price_brl !== null ? Number(data.service_price_brl) : null,
+  } as SteticAppointment;
+}
+
+export function subscribeToMyAppointments(
+  profileId: string,
+  onInsert: (appointment: SteticAppointment) => void
+): () => void {
+  const channel = supabase
+    .channel(`appointments-${profileId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'stetic_appointments',
+        filter: `profile_id=eq.${profileId}`,
+      },
+      (payload) => {
+        if (payload.new) {
+          const item = payload.new as SteticAppointment;
+          onInsert({
+            ...item,
+            service_price_brl:
+              item.service_price_brl !== null ? Number(item.service_price_brl) : null,
+          });
+        }
+      }
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
 }

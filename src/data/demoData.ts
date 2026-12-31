@@ -151,12 +151,15 @@ export const INITIAL_DEMO_SERVICES: SteticService[] = [
   },
 ];
 
-const todayIso = (() => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-    now.getDate()
+const getDemoOffsetDate = (daysAgo: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
   ).padStart(2, '0')}`;
-})();
+};
+
+const todayIso = getDemoOffsetDate(0);
 
 export const INITIAL_DEMO_APPOINTMENTS: SteticAppointment[] = [
   {
@@ -199,9 +202,54 @@ export const INITIAL_DEMO_APPOINTMENTS: SteticAppointment[] = [
     client_name: 'Juliana Costa',
     client_phone: '(11) 98444-7788',
     appointment_date: todayIso,
-    appointment_time: '16:30',
+    appointment_time: '09:00',
     notes: 'Formato amendoado rosé',
-    status: 'pending',
+    status: 'completed',
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: 'demo-appt-4',
+    profile_id: 'demo-profile-id',
+    service_id: 'demo-svc-6',
+    service_name: 'Maquiagem Social Glow',
+    service_price_brl: 220,
+    category_slug: 'maquiagem',
+    client_name: 'Larissa Almeida',
+    client_phone: '(11) 99210-3344',
+    appointment_date: getDemoOffsetDate(1),
+    appointment_time: '17:00',
+    notes: null,
+    status: 'completed',
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: 'demo-appt-5',
+    profile_id: 'demo-profile-id',
+    service_id: 'demo-svc-2',
+    service_name: 'Brow Lamination Luxo',
+    service_price_brl: 145,
+    category_slug: 'sobrancelha',
+    client_name: 'Fernanda Lima',
+    client_phone: '(11) 98111-9090',
+    appointment_date: getDemoOffsetDate(2),
+    appointment_time: '15:30',
+    notes: null,
+    status: 'completed',
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: 'demo-appt-6',
+    profile_id: 'demo-profile-id',
+    service_id: 'demo-svc-3',
+    service_name: 'Extensão de Cílios Volume Brasileiro',
+    service_price_brl: 180,
+    category_slug: 'cilios',
+    client_name: 'Camila Rocha',
+    client_phone: '(11) 99655-4411',
+    appointment_date: getDemoOffsetDate(4),
+    appointment_time: '11:00',
+    notes: null,
+    status: 'completed',
     created_at: new Date().toISOString(),
   },
 ];

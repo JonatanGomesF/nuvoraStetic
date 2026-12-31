@@ -21,6 +21,7 @@ import {
 import { provisionEntrepreneurAccount } from '../services/studioService';
 import type { ServiceCategory } from '../types';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
+import { InstallAppButton } from './InstallAppButton';
 
 interface AuthScreenProps {
   onAuthComplete: () => Promise<void>;
@@ -357,6 +358,9 @@ export function AuthScreen({ onAuthComplete }: AuthScreenProps) {
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-rose-400 transition-transform group-hover:translate-x-1" />
               </Link>
+            </div>
+            <div className="pt-1">
+              <InstallAppButton className="w-full py-2.5" />
             </div>
           </div>
 
