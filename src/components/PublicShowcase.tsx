@@ -31,6 +31,7 @@ import {
   getBrandCssVars,
   hexToRgba,
 } from '../utils/format';
+import { CategoryAmbientBackground } from './CategoryAmbientBackground';
 
 const TIME_SLOTS = [
   '08:00',
@@ -240,12 +241,19 @@ export function PublicShowcase() {
 
   return (
     <div
-      style={{
-        ...brandVars,
-        backgroundImage: `radial-gradient(circle at 14% 8%, ${hexToRgba(primary, 0.22)}, transparent 40%), radial-gradient(circle at 86% 16%, ${hexToRgba(accent, 0.16)}, transparent 38%)`,
-      }}
-      className="min-h-screen bg-[#07060a] text-zinc-100"
+      style={brandVars}
+      className="relative min-h-screen text-zinc-100"
     >
+      {/* Fundo dinâmico com imagens das categorias que a empreendedora presta */}
+      <CategoryAmbientBackground
+        categorySlugs={profile.service_categories ?? []}
+        activeCategorySlug={selectedCategory}
+        primaryColor={primary}
+        accentColor={accent}
+        variant="showcase"
+      />
+
+      <div className="relative z-10">
       {/* Hero / Cabeçalho Vitrificado da Vitrine */}
       <header className="relative overflow-hidden border-b border-white/10">
         <div
@@ -658,6 +666,7 @@ export function PublicShowcase() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

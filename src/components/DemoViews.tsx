@@ -36,6 +36,7 @@ import {
   getBrandCssVars,
   hexToRgba,
 } from '../utils/format';
+import { CategoryAmbientBackground } from './CategoryAmbientBackground';
 
 const DEMO_SLOTS = [
   '09:00',
@@ -178,7 +179,14 @@ export function DemoAdminView() {
   };
 
   return (
-    <div style={brandVars} className="min-h-screen text-zinc-100">
+    <div style={brandVars} className="relative min-h-screen text-zinc-100">
+      <CategoryAmbientBackground
+        categorySlugs={INITIAL_DEMO_PROFILE.service_categories}
+        primaryColor={primaryColor}
+        accentColor={accentColor}
+        variant="admin"
+      />
+      <div className="relative z-10">
       <DemoTopBar currentView="admin" />
 
       {/* Header do Estúdio Fictício */}
@@ -635,6 +643,7 @@ export function DemoAdminView() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -667,7 +676,15 @@ export function DemoShowcaseView() {
   }, [selectedCategory]);
 
   return (
-    <div style={brandVars} className="min-h-screen text-zinc-100">
+    <div style={brandVars} className="relative min-h-screen text-zinc-100">
+      <CategoryAmbientBackground
+        categorySlugs={INITIAL_DEMO_PROFILE.service_categories}
+        activeCategorySlug={selectedCategory}
+        primaryColor={primary}
+        accentColor={accent}
+        variant="showcase"
+      />
+      <div className="relative z-10">
       <DemoTopBar currentView="vitrine" />
 
       {/* Hero Vitrificado Neon Rose */}
@@ -941,6 +958,7 @@ export function DemoShowcaseView() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

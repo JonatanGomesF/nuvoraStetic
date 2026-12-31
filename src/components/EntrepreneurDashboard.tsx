@@ -70,6 +70,7 @@ import {
   hexToRgba,
   slugify,
 } from '../utils/format';
+import { CategoryAmbientBackground } from './CategoryAmbientBackground';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
 
 interface EntrepreneurDashboardProps {
@@ -516,12 +517,18 @@ export function EntrepreneurDashboard({
 
   return (
     <div
-      style={{
-        ...userBrandVars,
-        backgroundImage: `radial-gradient(circle at 12% 8%, ${hexToRgba(primaryColor, 0.2)}, transparent 38%), radial-gradient(circle at 88% 12%, ${hexToRgba(accentColor, 0.14)}, transparent 36%)`,
-      }}
-      className="min-h-screen bg-[#07060a] text-zinc-100"
+      style={userBrandVars}
+      className="relative min-h-screen text-zinc-100"
     >
+      {/* Fundo dinâmico exclusivo com fotos das categorias escolhidas pela cliente */}
+      <CategoryAmbientBackground
+        categorySlugs={selectedCategories}
+        primaryColor={primaryColor}
+        accentColor={accentColor}
+        variant="admin"
+      />
+
+      <div className="relative z-10">
       {/* Header Vitrificado com Logo Clicável e Botão "Mudar paleta de cores" */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#09070f]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
@@ -1823,6 +1830,7 @@ export function EntrepreneurDashboard({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
